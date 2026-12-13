@@ -13,12 +13,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: System libraries for OpenCV
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0
+      # Ubuntu 24.04's own Python, NumPy, SciPy and OpenCV 4.6 (with ArUco), as in the documented
+      # development setup; the remaining packages go into a virtual environment on top.
+      - name: System packages
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-venv python3-numpy python3-scipy python3-opencv
       - name: Install
-        run: pip install -e ".[web,test,vision]"
+        run: |
+          python3 -m venv --system-site-packages .venv
+          .venv/bin/pip install -e ".[web,test]"
       - name: Test
-        run: python -m pytest -q
+        run: .venv/bin/python -m pytest -q

@@ -30,7 +30,7 @@ certified. See [docs/known-issues.md](docs/known-issues.md) for what is verified
 ## Quick start (no ROS needed)
 
 Python 3.10+ on Linux. OpenCV with the ArUco module is required for marker generation
-(`python3-opencv` on Ubuntu 24.04).
+(`python3-opencv` on Ubuntu 24.04), and the robot stack uses SciPy (`python3-scipy`).
 
 ```bash
 python3 -m venv --system-site-packages .venv

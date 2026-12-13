@@ -12,7 +12,7 @@ name = "openaisle"
 version = "0.2.0"
 description = "OpenAisle dark-store mobile manipulation stack (development install)"
 requires-python = ">=3.10"
-dependencies = ["PyYAML>=6,<7", "numpy>=1.21"]
+dependencies = ["PyYAML>=6,<7", "numpy>=1.21", "scipy>=1.8"]
 
 [project.optional-dependencies]
 web = ["fastapi>=0.110", "uvicorn[standard]>=0.29"]

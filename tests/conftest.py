@@ -15,11 +15,12 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests" / "fixtures"))
 
-from openaisle_layout import load_config, plan  # noqa: E402
+from openaisle_layout import plan  # noqa: E402
 from openaisle_orchestrator.database import connect, migrate, seed_store  # noqa: E402
 from openaisle_orchestrator.events import EventSink, start_run  # noqa: E402
 from openaisle_orchestrator.task_engine import TaskEngine, set_mode  # noqa: E402
 from scripted_adapter import ScriptedAdapter  # noqa: E402
+from store_config import restocking_store_config  # noqa: E402
 
 CONFIG = ROOT / "config" / "openaisle.yaml"
 _PLANS: dict[str, tuple] = {}
@@ -27,7 +28,7 @@ _PLANS: dict[str, tuple] = {}
 
 def store_plan(profile: str):
     if profile not in _PLANS:
-        config, _ = load_config(CONFIG, profile)
+        config = restocking_store_config(CONFIG, profile)
         _PLANS[profile] = (config, plan(config))
     return _PLANS[profile]
 

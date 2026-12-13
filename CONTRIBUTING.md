@@ -22,7 +22,8 @@ You can work on most of the code without ROS. See [docs/getting-started.md](docs
 for both paths:
 
 - **Python only** (layout generator, orchestrator, analytics, web backend, unit and integration tests):
-  a virtual environment and `pip install -e ".[web,test,vision]"`.
+  Ubuntu's `python3-numpy python3-scipy python3-opencv`, a virtual environment with
+  `--system-site-packages`, and `pip install -e ".[web,test]"`.
 - **Full simulation** (Gazebo, robots): Ubuntu 24.04, ROS 2 Jazzy, Gazebo Harmonic, then
   `colcon build --base-paths src --symlink-install`.
 

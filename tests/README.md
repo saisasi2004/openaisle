@@ -5,7 +5,7 @@
 | `unit/` | Layout generation, inventory and orders, analytics, perception on synthetic depth images, robot motion and kinematics | Python only |
 | `integration/` | The task engine end to end with scripted robots (`test_engine_flows.py`), and the web API (`test_web_api.py`) | Python only |
 | `simulation/` | Spawns one GooseBot headless and checks sensors, controllers and TF | ROS 2 Jazzy, Gazebo, a built workspace |
-| `fixtures/` | `scripted_adapter.py`: a test double that stands in for the robots and returns scripted action results | |
+| `fixtures/` | `scripted_adapter.py`: a test double that stands in for the robots and returns scripted action results. `store_config.py`: test stores turn restocking on (the default store keeps it off) so replenishment is covered | |
 
 `conftest.py` provides generated stores, seeded databases and engines as fixtures.
 

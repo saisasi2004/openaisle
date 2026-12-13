@@ -8,8 +8,11 @@ warnings colcon prints for every Python package are normal.
 
 **`ModuleNotFoundError: No module named 'uvicorn'` (or `fastapi`) when the launch starts the web server.**
 The web server uses the project's virtual environment. Create it at the repository root
-(`python3 -m venv --system-site-packages .venv` and `.venv/bin/pip install -e ".[web,test,vision]"`);
+(`python3 -m venv --system-site-packages .venv` and `.venv/bin/pip install -e ".[web,test]"`);
 the launch finds `.venv` next to the configuration file or in the folder you launch from.
+
+**`No module named 'scipy'`.** Install it: `sudo apt install python3-scipy` on Ubuntu, or reinstall the
+project (`.venv/bin/pip install -e ".[web,test]"`), which now declares it.
 
 **`cv2` has no attribute `aruco`.** Install OpenCV with the contrib modules: `sudo apt install python3-opencv`
 on Ubuntu 24.04, or `.venv/bin/pip install -e ".[vision]"`.

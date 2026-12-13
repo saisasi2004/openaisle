@@ -17,16 +17,24 @@ git clone https://github.com/saisasi2004/openaisle.git
 cd openaisle
 ```
 
+On Ubuntu 24.04, install NumPy, SciPy and OpenCV (with the ArUco module) from the system:
+
+```bash
+sudo apt install python3-venv python3-numpy python3-scipy python3-opencv
+```
+
 ```bash
 python3 -m venv --system-site-packages .venv
 ```
 
 ```bash
-.venv/bin/pip install -e ".[web,test,vision]"
+.venv/bin/pip install -e ".[web,test]"
 ```
 
-`vision` installs OpenCV with the ArUco module. On Ubuntu you can use the system package
-(`sudo apt install python3-opencv`) instead, which `--system-site-packages` picks up.
+`--system-site-packages` lets the virtual environment use the system OpenCV 4.6, which is what the tests
+and CI run against. On other systems, install OpenCV from pip instead with `.venv/bin/pip install -e
+".[web,test,vision]"`; newer OpenCV versions estimate marker poses slightly differently, so one
+perception test's tolerance may be exceeded.
 
 Generate a small store and create its database:
 

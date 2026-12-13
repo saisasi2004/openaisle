@@ -17,6 +17,7 @@ from openaisle_layout import generate
 from openaisle_orchestrator.database import connect, open_run_database
 from openaisle_orchestrator.events import EventSink, start_run
 from openaisle_orchestrator.task_engine import TaskEngine, set_mode
+from store_config import copy_config_with_restocking
 from openaisle_web.app import create_app, load_token
 from scripted_adapter import ScriptedAdapter
 
@@ -28,7 +29,7 @@ TOKEN = "test-admin-token"
 def run_template(tmp_path_factory):
     base = tmp_path_factory.mktemp("runs")
     run = base / "small"
-    generate(ROOT / "config" / "openaisle.yaml", "small", run)
+    generate(copy_config_with_restocking(ROOT / "config", base / "config"), "small", run)
     return run
 
 

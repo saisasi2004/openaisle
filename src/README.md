@@ -7,7 +7,7 @@ colcon build --base-paths src --symlink-install
 ```
 
 The pure-Python parts of most packages also install without ROS through the root `pyproject.toml`
-(`pip install -e ".[web,test,vision]"`), which is how the tests run.
+(`pip install -e ".[web,test]"` on top of Ubuntu's NumPy, SciPy and OpenCV), which is how the tests run.
 
 | Package | What it does | Guide |
 | --- | --- | --- |

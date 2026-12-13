@@ -1,0 +1,17 @@
+# Place the held item into a tote compartment, shelf slot or bin.
+string task_id
+string pick_id
+string target_kind                   # TOTE, SHELF or BIN
+string target
+string compartment
+int32 marker_id
+string sku_id
+string tool
+---
+string outcome
+string failure_reason
+bool verified
+bool item_in_gripper
+string verification
+---
+string phase

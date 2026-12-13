@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+# Development install of the pure-Python parts of every OpenAisle package so
+# that the layout generator, orchestrator, analytics and web backend can be
+# used and tested without a ROS workspace. ROS nodes inside these packages
+# import rclpy lazily; colcon builds the same sources through each package's
+# own setup.py.
+[project]
+name = "openaisle"
+version = "0.2.0"
+description = "OpenAisle dark-store mobile manipulation stack (development install)"
+requires-python = ">=3.10"
+dependencies = ["PyYAML>=6,<7", "numpy>=1.21"]
+
+[project.optional-dependencies]
+web = ["fastapi>=0.110", "uvicorn[standard]>=0.29"]
+test = ["pytest>=7", "httpx>=0.27"]
+vision = ["opencv-contrib-python>=4.6"]
+
+[tool.setuptools]
+packages = [
+    "openaisle_layout",
+    "openaisle_orchestrator",
+    "openaisle_analytics",
+    "openaisle_web",
+    "openaisle_perception",
+    "openaisle_manipulation",
+    "openaisle_navigation",
+    "openaisle_gazebo",
+    "openaisle_robot",
+]
+
+[tool.setuptools.package-dir]
+openaisle_layout = "src/openaisle_layout/openaisle_layout"
+openaisle_orchestrator = "src/openaisle_orchestrator/openaisle_orchestrator"
+openaisle_analytics = "src/openaisle_analytics/openaisle_analytics"
+openaisle_web = "src/openaisle_web/openaisle_web"
+openaisle_perception = "src/openaisle_perception/openaisle_perception"
+openaisle_manipulation = "src/openaisle_manipulation/openaisle_manipulation"
+openaisle_navigation = "src/openaisle_navigation/openaisle_navigation"
+openaisle_gazebo = "src/openaisle_gazebo/openaisle_gazebo"
+openaisle_robot = "src/openaisle_robot/openaisle_robot"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "simulation: needs ROS 2 Jazzy and Gazebo Harmonic on the host",
+    "slow: takes more than a few seconds",
+]

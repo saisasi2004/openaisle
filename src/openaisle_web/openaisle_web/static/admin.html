@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenAisle Operations</title>
+  <link rel="stylesheet" href="/static/css/styles.css?v=0.2.0">
+</head>
+<body>
+  <section id="login" class="login card" hidden>
+    <header><h1>OpenAisle operations</h1></header>
+    <form id="login-form" class="stack">
+      <p class="muted">Administrative access needs the operator token. It is the same for every store:
+        run <code>cat ~/.config/openaisle/admin_token</code> (or use the environment variable named by
+        <code>web.admin_token_env</code>, if you set one).</p>
+      <label>Operator name<input id="login-name" required maxlength="40" autocomplete="username"></label>
+      <label>Token<input id="login-token" type="password" required autocomplete="current-password"></label>
+      <button class="primary" type="submit">Sign in</button>
+      <div id="login-error" class="notice bad" hidden></div>
+    </form>
+  </section>
+
+  <div id="app" class="shell" hidden>
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark" aria-hidden="true">OA</div>
+        <div><b>OpenAisle Ops</b><small class="muted" id="store-label"></small></div></div>
+      <nav class="nav" id="nav">
+        <button data-tab="overview" class="active">Overview</button>
+        <button data-tab="fleet">Fleet &amp; map</button>
+        <button data-tab="cameras">Cameras</button>
+        <button data-tab="orders">Orders</button>
+        <button data-tab="inventory">Inventory</button>
+        <button data-tab="replenishment">Replenishment</button>
+        <button data-tab="catalog">Shelves &amp; products</button>
+        <button data-tab="builder">AisleBuilder</button>
+        <button data-tab="analytics">Analytics</button>
+        <button data-tab="alerts">Alerts <span class="count" id="alert-count" hidden></span></button>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="title"><h1 id="tab-title">Overview</h1>
+          <small class="muted" id="connection-text">Connecting…</small></div>
+        <span class="pill" id="ws-pill">live</span>
+        <span class="pill" id="orch-pill">orchestrator</span>
+        <select id="mode" class="mode-select" aria-label="Operating mode">
+          <option>IDLE</option><option>EXPLORE_MAPPING</option><option>FULFILLMENT_ACTIVE</option>
+          <option>NIGHT_SHIFT</option><option>EMERGENCY_STOP</option>
+        </select>
+        <button class="estop" id="estop" title="Software stop. Not a safety-rated emergency stop.">
+          STOP <small>software, not safety-rated</small></button>
+        <button class="ghost small" id="theme" aria-label="Toggle theme">Theme</button>
+        <button class="ghost small" id="logout">Sign out</button>
+      </div>
+
+      <!-- Overview -->
+      <section data-panel="overview" class="stack">
+        <div class="grid cols-4" id="overview-kpis"></div>
+        <div class="grid cols-2">
+          <div class="card"><header><h2>Fleet</h2><span class="muted" id="fleet-summary"></span></header>
+            <div class="grid" id="robot-cards"></div></div>
+          <div class="stack">
+            <div class="card"><header><h2>Active tasks</h2></header><div id="active-tasks"></div></div>
+            <div class="card"><header><h2>Open alerts</h2></header><div id="overview-alerts"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Fleet and map -->
+      <section data-panel="fleet" class="stack" hidden>
+        <div class="card">
+          <header><h2>Live store map</h2>
+            <div class="row" id="map-layers"></div></header>
+          <div class="canvas-wrap" style="height:480px"><canvas id="fleet-map"></canvas></div>
+          <div class="row spread" style="margin-top:8px">
+            <div class="map-legend" id="fleet-legend"></div>
+            <div class="row"><button class="small" data-map-zoom="in">Zoom in</button>
+              <button class="small" data-map-zoom="out">Zoom out</button><button class="small" data-map-zoom="fit">Fit</button></div>
+          </div>
+          <p class="muted" id="map-note"></p>
+        </div>
+        <div class="grid cols-2">
+          <div class="card"><header><h2>Aisle reservations</h2></header><div id="aisle-table"></div></div>
+          <div class="card"><header><h2>Robots</h2></header><div id="robot-table"></div></div>
+        </div>
+      </section>
+
+      <!-- Cameras -->
+      <section data-panel="cameras" class="stack" hidden>
+        <p class="muted" id="camera-note">Live frames from each GooseBot's simulated cameras.</p>
+        <div class="grid cols-2" id="camera-grid"></div>
+      </section>
+
+      <!-- Orders -->
+      <section data-panel="orders" class="stack" hidden>
+        <div class="card"><header><h2>Orders</h2>
+          <select id="order-filter"><option value="">All statuses</option><option>ALLOCATED</option><option>BATCHED</option>
+            <option>PICKING</option><option>READY_AT_COUNTER</option><option>COMPLETED</option><option>FAILED</option>
+            <option>CANCELLED</option></select></header>
+          <div id="orders-table"></div></div>
+      </section>
+
+      <!-- Inventory -->
+      <section data-panel="inventory" class="stack" hidden>
+        <div class="grid cols-4" id="inventory-kpis"></div>
+        <div class="card"><header><h2>Rack stock</h2>
+          <div class="map-legend"><span><i class="swatch" style="background:var(--ok-soft)"></i>stocked</span>
+            <span><i class="swatch" style="border:2px solid var(--bad)"></i>at or below reorder point</span>
+            <span><i class="swatch" style="background:var(--muted-soft)"></i>empty / manual-only</span></div></header>
+          <div id="rack-view" class="rack-view"></div></div>
+        <div class="grid cols-2">
+          <div class="card"><header><h2>Receive stock</h2></header>
+            <form id="receipt-form" class="stack">
+              <div class="grid cols-2">
+                <label>SKU<select name="sku_id" required></select></label>
+                <label>Quantity<input name="quantity" type="number" min="1" value="6" required></label>
+                <label>Lot<input name="lot" required maxlength="64" placeholder="e.g. L2026-12-A"></label>
+                <label>Expiry<input name="expiry" type="date"></label>
+              </div>
+              <label>Destination<select name="destination" required></select></label>
+              <label>Note<input name="note" maxlength="200"></label>
+              <button class="primary" type="submit">Record receipt</button>
+              <small class="muted">Unpacked items placed in a replenishment bin become robot-accessible reserve. Carton
+                opening and depalletising are manual.</small>
+            </form></div>
+          <div class="card"><header><h2>Move stock (manual)</h2></header>
+            <form id="transfer-form" class="stack">
+              <div class="grid cols-2">
+                <label>SKU<select name="sku_id" required></select></label>
+                <label>Quantity<input name="quantity" type="number" min="1" value="1" required></label>
+                <label>From<select name="source" required></select></label>
+                <label>To<select name="destination" required></select></label>
+              </div>
+              <label>Reason<input name="note" required maxlength="200" placeholder="e.g. staged reserve for robot refill"></label>
+              <button type="submit">Record transfer</button>
+            </form></div>
+        </div>
+        <div class="grid cols-2">
+          <div class="card"><header><h2>Reserve and bins</h2></header><div id="bins-table"></div></div>
+          <div class="card"><header><h2>Exceptions to review</h2></header><div id="reconciliation"></div></div>
+        </div>
+        <div class="card"><header><h2>Stock movement history</h2></header><div id="movements"></div></div>
+      </section>
+
+      <!-- Replenishment -->
+      <section data-panel="replenishment" class="stack" hidden>
+        <div class="card"><header><h2>Manual refill</h2></header>
+          <form id="refill-form" class="row">
+            <label>Shelf slot<select name="destination" required id="refill-slot"></select></label>
+            <label>Priority<select name="priority"><option>MANUAL</option><option>PRIORITY</option></select></label>
+            <button type="button" id="refill-preview">Preview</button>
+            <button class="primary" type="submit">Create refill task</button>
+          </form>
+          <div id="refill-plan" style="margin-top:10px"></div></div>
+        <div class="card"><header><h2>Replenishment queue</h2>
+          <select id="refill-filter"><option value="">All states</option><option>RESERVED</option><option>PICKING</option>
+            <option>IN_TRANSIT</option><option>PLACING</option><option>VERIFYING</option><option>COMPLETED</option>
+            <option>PARTIAL</option><option>FAILED</option><option>CANCELLED</option><option>RECONCILIATION_REQUIRED</option></select></header>
+          <div id="refill-table"></div></div>
+      </section>
+
+      <!-- Shelves and products -->
+      <section data-panel="catalog" class="stack" hidden>
+        <div class="card"><header><h2>Products and grasp policy</h2></header>
+          <p class="muted">Force labels are policy presets mapped to validated limits in the hardware profile. Only
+            physically compatible tools can be selected.</p><div id="products-table"></div></div>
+        <div class="card"><header><h2>Shelf markers</h2><span class="muted" id="marker-summary"></span></header>
+          <div id="markers-table"></div></div>
+      </section>
+
+      <!-- AisleBuilder -->
+      <section data-panel="builder" class="stack" hidden>
+        <div class="notice">Edits change <code id="builder-path"></code> only. Geometry and fleet size take effect after you
+          generate a new run and relaunch; the running world is never rebuilt in place.</div>
+        <div class="grid cols-2">
+          <div class="card stack">
+            <header><h2>Configuration</h2>
+              <div class="row"><label style="grid-auto-flow:column;align-items:center">Profile
+                <select id="builder-profile"></select></label>
+                <label style="grid-auto-flow:column;align-items:center">Edit
+                  <select id="builder-target"><option value="profile">profile overrides</option>
+                    <option value="base">base file</option></select></label></div></header>
+            <div class="grid cols-2" id="builder-form"></div>
+            <label>YAML <textarea id="builder-yaml" spellcheck="false"></textarea></label>
+            <div class="row">
+              <button id="builder-validate">Validate</button>
+              <button class="primary" id="builder-save">Save</button>
+              <label class="button" style="display:inline-flex">Import YAML<input type="file" id="builder-import" accept=".yaml,.yml" hidden></label>
+              <button id="builder-export">Export resolved YAML</button>
+            </div>
+            <div id="builder-messages"></div>
+          </div>
+          <div class="card stack">
+            <header><h2>Schematic preview</h2><span class="muted" id="builder-dims"></span></header>
+            <div class="canvas-wrap" style="height:360px"><canvas id="builder-canvas"></canvas></div>
+            <div class="grid cols-3" id="builder-counts"></div>
+            <div id="builder-warnings"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Analytics -->
+      <section data-panel="analytics" class="stack" hidden>
+        <div class="card">
+          <form id="analytics-filters" class="row">
+            <label>Run<select name="run_id"></select></label>
+            <label>From (s)<input name="t_from" type="number" step="any" style="width:110px"></label>
+            <label>To (s)<input name="t_to" type="number" step="any" style="width:110px"></label>
+            <label>Robot<select name="robot_id"><option value="">All</option></select></label>
+            <label>SKU<select name="sku_id"><option value="">All</option></select></label>
+            <label>Aisle<select name="aisle_id"><option value="">All</option></select></label>
+            <label>Grasp<select name="grasp_type"><option value="">All</option><option>MECHANICAL_GRIP</option>
+              <option>PNEUMATIC_SUCTION</option></select></label>
+            <label>Task<select name="task_type"><option value="">All</option><option>FULFILLMENT</option>
+              <option>REPLENISHMENT</option><option>AUDIT</option><option>CHARGE</option></select></label>
+            <button class="primary" type="submit">Apply</button>
+            <button type="button" id="analytics-reset" class="ghost">Reset</button>
+            <span style="margin-left:auto" class="row">
+              <button type="button" id="export-csv">Export CSV</button>
+              <button type="button" id="export-json">Export JSON</button>
+              <select id="export-dataset" aria-label="Export dataset"><option value="metrics">metrics</option>
+                <option value="events">raw events</option></select></span>
+          </form>
+          <div class="row spread" style="margin-top:10px">
+            <div class="chips" id="active-filters"></div>
+            <small class="muted" id="analytics-freshness"></small>
+          </div>
+        </div>
+        <div id="analytics-banner"></div>
+        <div class="grid cols-4" id="analytics-kpis"></div>
+        <div class="grid cols-2">
+          <div class="card"><header><h2>Order throughput</h2><small class="muted">orders per hour bucket</small></header>
+            <div class="chart-box"><canvas id="chart-throughput"></canvas></div></div>
+          <div class="card"><header><h2>Pick-and-deliver duration</h2><small class="muted">seconds</small></header>
+            <div class="chart-box"><canvas id="chart-duration"></canvas></div><div id="duration-table"></div></div>
+        </div>
+        <div class="card"><header><h2>Grasp success by SKU and tool</h2>
+          <small class="muted">verified grasps ÷ completed attempts; N/A when no attempts</small></header>
+          <div class="chart-box tall"><canvas id="chart-grasp"></canvas></div><div id="grasp-table"></div></div>
+        <div class="grid cols-2">
+          <div class="card"><header><h2>Robot utilisation</h2><small class="muted">share of the analysis window</small></header>
+            <div class="chart-box"><canvas id="chart-utilization"></canvas></div><div id="robot-metrics"></div></div>
+          <div class="card"><header><h2>Aisle waiting and congestion</h2></header>
+            <div class="chart-box"><canvas id="chart-aisles"></canvas></div></div>
+        </div>
+        <div class="card">
+          <header><h2>SLAM traffic heatmap</h2>
+            <div class="row">
+              <label>Mode<select id="heat-mode"><option value="dwell">dwell time</option><option value="traversal">traversals</option>
+                <option value="waiting">waiting / congestion</option><option value="pick_frequency">pick frequency</option></select></label>
+              <label>Cell (m)<input id="heat-cell" type="number" step="0.05" min="0.05" style="width:80px"></label>
+              <label>Map<select id="heat-map"></select></label>
+              <label>Scale<select id="heat-scale"><option value="max">auto (max)</option><option value="fixed">fixed</option></select></label>
+              <input id="heat-scale-max" type="number" min="0" step="any" placeholder="max" style="width:80px" hidden>
+              <label>Opacity<input id="heat-opacity" type="range" min="0.1" max="1" step="0.05" value="0.7"></label>
+            </div></header>
+          <div class="row" id="heat-layers" style="margin-bottom:8px"></div>
+          <div class="canvas-wrap" style="height:460px"><canvas id="heat-canvas"></canvas></div>
+          <div class="row spread" style="margin-top:8px">
+            <div class="map-legend"><span class="scale-bar"></span><span id="heat-legend"></span></div>
+            <div class="row"><button class="small" id="heat-play">Play history</button>
+              <button class="small" data-heat-zoom="in">Zoom in</button><button class="small" data-heat-zoom="out">Zoom out</button>
+              <button class="small" data-heat-zoom="fit">Fit</button></div>
+          </div>
+          <p class="muted" id="heat-note"></p>
+        </div>
+        <div class="grid cols-2">
+          <div class="card"><header><h2>Restocking and stockouts</h2></header><div id="inventory-analytics"></div></div>
+          <div class="card"><header><h2>SKU popularity</h2><small class="muted">fulfilled units</small></header>
+            <div class="chart-box"><canvas id="chart-popularity"></canvas></div></div>
+        </div>
+        <div class="card"><header><h2>Recommendations</h2><small class="muted">proposals only; approval records a decision
+          and changes nothing by itself</small></header><div id="recommendations"></div></div>
+      </section>
+
+      <!-- Alerts -->
+      <section data-panel="alerts" class="stack" hidden>
+        <div class="card"><header><h2>Alerts</h2><label class="row"><input type="checkbox" id="alerts-all"> include acknowledged</label></header>
+          <div id="alerts-table"></div></div>
+        <div class="card"><header><h2>Recent operator commands</h2></header><div id="commands-table"></div></div>
+      </section>
+    </main>
+  </div>
+  <div class="toast-host" id="toasts"></div>
+  <script src="/static/vendor/chart.umd.min.js?v=0.2.0"></script>
+  <script src="/static/js/map.js?v=0.2.0"></script>
+  <script src="/static/js/admin.js?v=0.2.0"></script>
+  <script src="/static/js/analytics.js?v=0.2.0"></script>
+  <script src="/static/js/cameras.js?v=0.2.0"></script>
+</body>
+</html>

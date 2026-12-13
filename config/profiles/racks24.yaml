@@ -1,0 +1,9 @@
+# Saved from AisleBuilder on 2026-12-07 as the small profile (24 racks); kept as its own profile
+# with the small store's bay layout and fleet.
+store:
+  racks:
+    count: 24
+    cubbies_per_tier: 4
+    cubby_width_m: 0.60
+fleet:
+  robot_count: 1

@@ -1,0 +1,156 @@
+# OpenAisle canonical configuration (specification section 17).
+#
+# This file is the single source of truth for store geometry, fleet size,
+# facilities, catalogue, perception and analytics settings. Named profiles in
+# profiles/<name>.yaml deep-merge over it: mappings merge key by key, lists
+# replace in full. The resolved result is validated before any asset is
+# generated or any node is launched. Robot hardware calibration lives in
+# robots/<hardware_profile>.yaml.
+#
+# The values below are the default store: ten long double-sided racks and four
+# GooseBots. profiles/small.yaml is the lightweight development store.
+# All counts and dimensions are proposed simulation settings, not validated
+# limits for physical equipment.
+
+project:
+  name: OpenAisle
+  store_id: openaisle-dev
+
+store:
+  name: OpenAisle Dark Store
+  layout_mode: procedural
+  auto_calculate_dimensions: true
+  # Used only when auto_calculate_dimensions is false: {width: 20.0, length: 16.0}.
+  # Layouts that do not fit are rejected.
+  dimensions_m: null
+  racks:
+    count: 10
+    double_sided: true
+    cubbies_per_tier: 10
+    shelf_heights_m: [0.40, 0.75, 1.10]
+    cubby_width_m: 0.70
+    cubby_depth_m: 0.45
+    top_clearance_m: 0.32
+    # flag: mark slots the arm cannot reach as manual-only and leave them empty.
+    # reject: fail validation if any slot is unreachable.
+    unreachable_slot_policy: flag
+  aisles:
+    width_m: 2.5
+    cross_aisle_width_m: 4.0
+    traffic_locking: true
+    # auto: single-lane when two robots plus side clearance do not fit side by side.
+    single_lane: auto
+    standoff_m: 0.60
+    lease_s: 20.0
+  stations:
+    footprint_m: [1.4, 1.4]
+    gap_m: 0.5
+    wall_clearance_m: 0.6
+
+fleet:
+  robot_count: 4
+  namespace_prefix: goose_bot
+  hardware_profile: husky_ur5_dual_gripper
+  order_slots_per_robot: 4
+  heartbeat_timeout_s: 5.0
+  # Operating mode of a newly seeded store. FULFILLMENT_ACTIVE dispatches robots as soon as
+  # orders arrive; IDLE waits for an operator to start fulfilment from /admin.
+  initial_mode: FULFILLMENT_ACTIVE
+  battery:
+    enabled: true
+    low_threshold_pct: 20
+    recharge_target_pct: 80
+  dual_gripper:
+    type: fixed_angled_mount
+    mechanical_enabled: true
+    suction_enabled: true
+
+facilities:
+  goods_receiving: {enabled: true}
+  reserve_storage: {enabled: true, bin_count: 4}
+  restocking:
+    enabled: true
+    station_count: 2
+    bins_per_station: 2
+    # Off: shelves are stocked once at start-up and nothing is staged on the restocking tables.
+    automatic_replenishment: false
+    night_shift: true
+  exception_handling: {enabled: true}
+  maintenance: {enabled: true}
+  charging: {enabled: true, dock_count: auto}
+  dispatch: {enabled: true, bay_count: 8}
+
+# Product templates. Every SKU is assigned to one or more shelf slots by the
+# generator. Shapes are rigid approximations; pouches are not modelled as
+# deformable bodies. compatible_tools lists the tools that are physically able
+# to grasp the item; grasp_type is the default tool.
+catalog:
+  facing_gap_m: {MECHANICAL_GRIP: 0.05, PNEUMATIC_SUCTION: 0.02}
+  products:
+    - {sku_id: SKU-COLA-330, name: Cola can 330 ml, category: Beverages, price: 1.20, shape: cylinder, size_m: [0.066, 0.066, 0.115], mass_kg: 0.36, friction: 0.6, grasp_type: MECHANICAL_GRIP, grip_force: MEDIUM, compatible_tools: [MECHANICAL_GRIP], fragile: false, color: [0.78, 0.10, 0.12]}
+    - {sku_id: SKU-WATER-500, name: Still water 500 ml, category: Beverages, price: 0.90, shape: cylinder, size_m: [0.065, 0.065, 0.205], mass_kg: 0.52, friction: 0.5, grasp_type: MECHANICAL_GRIP, grip_force: MEDIUM, compatible_tools: [MECHANICAL_GRIP], fragile: false, color: [0.35, 0.65, 0.90]}
+    - {sku_id: SKU-OJ-1L, name: Orange juice 1 L carton, category: Beverages, price: 2.40, shape: box, size_m: [0.070, 0.095, 0.200], mass_kg: 1.05, friction: 0.7, grasp_type: PNEUMATIC_SUCTION, grip_force: HIGH, compatible_tools: [PNEUMATIC_SUCTION], fragile: false, color: [0.98, 0.60, 0.10]}
+    - {sku_id: SKU-MILK-1L, name: Whole milk 1 L carton, category: Dairy, price: 1.10, shape: box, size_m: [0.070, 0.095, 0.200], mass_kg: 1.04, friction: 0.7, grasp_type: PNEUMATIC_SUCTION, grip_force: MEDIUM, compatible_tools: [PNEUMATIC_SUCTION], fragile: false, color: [0.93, 0.94, 0.96]}
+    - {sku_id: SKU-CEREAL-375, name: Oat cereal 375 g, category: Pantry, price: 3.20, shape: box, size_m: [0.065, 0.190, 0.250], mass_kg: 0.42, friction: 0.6, grasp_type: PNEUMATIC_SUCTION, grip_force: LOW, compatible_tools: [PNEUMATIC_SUCTION], fragile: false, color: [0.85, 0.72, 0.30]}
+    - {sku_id: SKU-JAM-340, name: Strawberry jam 340 g, category: Pantry, price: 2.80, shape: cylinder, size_m: [0.075, 0.075, 0.100], mass_kg: 0.46, friction: 0.55, grasp_type: MECHANICAL_GRIP, grip_force: LOW, compatible_tools: [MECHANICAL_GRIP], fragile: true, color: [0.60, 0.05, 0.15]}
+    - {sku_id: SKU-PASTA-500, name: Penne pasta 500 g, category: Pantry, price: 1.50, shape: box, size_m: [0.055, 0.160, 0.230], mass_kg: 0.52, friction: 0.6, grasp_type: PNEUMATIC_SUCTION, grip_force: LOW, compatible_tools: [PNEUMATIC_SUCTION], fragile: false, color: [0.15, 0.30, 0.70]}
+    - {sku_id: SKU-CHIPS-150, name: Sea salt chips 150 g pouch, category: Snacks, price: 1.90, shape: box, size_m: [0.050, 0.180, 0.240], mass_kg: 0.16, friction: 0.5, grasp_type: PNEUMATIC_SUCTION, grip_force: LOW, compatible_tools: [PNEUMATIC_SUCTION], fragile: true, color: [0.95, 0.85, 0.20]}
+    - {sku_id: SKU-COFFEE-250, name: Ground coffee 250 g brick, category: Pantry, price: 4.50, shape: box, size_m: [0.100, 0.060, 0.180], mass_kg: 0.27, friction: 0.6, grasp_type: PNEUMATIC_SUCTION, grip_force: LOW, compatible_tools: [PNEUMATIC_SUCTION, MECHANICAL_GRIP], fragile: false, color: [0.30, 0.18, 0.10]}
+    - {sku_id: SKU-SOUP-400, name: Tomato soup 400 g can, category: Pantry, price: 1.30, shape: cylinder, size_m: [0.074, 0.074, 0.110], mass_kg: 0.46, friction: 0.55, grasp_type: MECHANICAL_GRIP, grip_force: MEDIUM, compatible_tools: [MECHANICAL_GRIP], fragile: false, color: [0.85, 0.25, 0.15]}
+    - {sku_id: SKU-TEA-80, name: Black tea 80 bags, category: Pantry, price: 2.70, shape: box, size_m: [0.110, 0.070, 0.120], mass_kg: 0.25, friction: 0.6, grasp_type: PNEUMATIC_SUCTION, grip_force: LOW, compatible_tools: [PNEUMATIC_SUCTION, MECHANICAL_GRIP], fragile: false, color: [0.10, 0.45, 0.30]}
+    - {sku_id: SKU-OIL-500, name: Olive oil 500 ml, category: Pantry, price: 6.90, shape: cylinder, size_m: [0.060, 0.060, 0.260], mass_kg: 0.78, friction: 0.45, grasp_type: MECHANICAL_GRIP, grip_force: HIGH, compatible_tools: [MECHANICAL_GRIP], fragile: true, color: [0.45, 0.55, 0.10]}
+    - {sku_id: SKU-RICE-1KG, name: Basmati rice 1 kg pouch, category: Pantry, price: 3.60, shape: box, size_m: [0.080, 0.140, 0.220], mass_kg: 1.00, friction: 0.65, grasp_type: PNEUMATIC_SUCTION, grip_force: HIGH, compatible_tools: [PNEUMATIC_SUCTION], fragile: false, color: [0.90, 0.88, 0.80]}
+    - {sku_id: SKU-SOAP-250, name: Hand soap 250 ml, category: Household, price: 2.20, shape: cylinder, size_m: [0.070, 0.070, 0.190], mass_kg: 0.30, friction: 0.5, grasp_type: MECHANICAL_GRIP, grip_force: LOW, compatible_tools: [MECHANICAL_GRIP], fragile: false, color: [0.55, 0.35, 0.75]}
+
+inventory:
+  initial_fill_ratio: 0.6
+  reorder_point_ratio: 0.4
+  reserve_units_per_sku: 10
+  replenishment_bin_units: 0
+  order_max_lines: 8
+  order_max_units_per_line: 4
+
+perception:
+  aruco:
+    dictionary: DICT_5X5_1000
+    marker_size_m: 0.08
+    # cubby: one marker per cubby. bay: one marker per bay column on each face;
+    # the tier is then assigned from the configured shelf profile.
+    marker_scope: cubby
+    reserved_station_ids: 64
+  rgbd_enabled: true
+  min_marker_observations: 5
+  max_marker_position_spread_m: 0.05
+  audit_auto_update_confidence: 0.9
+
+simulation:
+  engine: gazebo
+  gui: true
+  use_sim_time: true
+  random_seed: 42
+  spawn_products: true
+  # DART supports the contact sensors and runtime fixed joints used for grasping.
+  # Shelf products rest as static bodies and become dynamic only when a robot works
+  # on their slot (item_physics: on_demand); with every product dynamic the
+  # default store runs at about 0.06x real time on the reference laptop.
+  physics_engine: dart
+  max_step_size_s: 0.004
+  item_physics: on_demand
+  render_engine: ogre2
+  sensor_rates_hz: {lidar: 8.0, camera: 3.0, imu: 50.0}
+
+web:
+  enabled: true
+  host: '127.0.0.1'
+  port: 8000
+  admin_token_env: OPENAISLE_ADMIN_TOKEN
+
+analytics:
+  enabled: true
+  pose_sample_hz: 2.0
+  heatmap_cell_size_m: 0.25
+  dashboard_refresh_s: 2.0
+  max_pose_gap_s: 2.0
+  min_grasp_attempts_for_recommendation: 20
+  raw_retention_days: 30
+  export_formats: [csv, json]

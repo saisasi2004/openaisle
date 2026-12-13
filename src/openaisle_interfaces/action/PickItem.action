@@ -1,0 +1,24 @@
+# Observe a slot, bin or tote compartment and grasp one item with the given tool.
+string task_id
+string pick_id
+string source                        # location id
+string source_kind                   # SHELF, BIN or TOTE
+int32 marker_id                      # -1 when the source has no marker
+string sku_id
+string tool
+string grip_force
+string shape
+float32[] size_m
+float32 mass_kg
+int32 attempt_no
+---
+string outcome                       # SUCCESS, FAILURE or UNKNOWN
+string failure_reason                # EMPTY_SLOT, MARKER_NOT_FOUND, POSE_UNCERTAIN, PLANNING_FAILED, GRASP_FAILED, DROPPED
+bool grasp_attempted
+bool grasp_verified
+string tool
+string verification
+geometry_msgs/PoseStamped object_pose
+float32 confidence
+---
+string phase                         # OBSERVE, PLAN, APPROACH, GRASP, VERIFY, RETREAT, STOW

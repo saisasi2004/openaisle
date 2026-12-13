@@ -1,0 +1,7 @@
+# SIMULATION ONLY: switch the resting (static) items stored at a location to
+# dynamic bodies in place, so a robot can grasp them. No item is moved.
+string location_id
+---
+bool success
+int32 activated
+string message

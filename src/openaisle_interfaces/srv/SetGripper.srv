@@ -1,0 +1,10 @@
+# Command the active tool. For the jaw, close=true closes with force_preset.
+# For suction, close=true turns the vacuum on at the preset level.
+string tool
+bool close
+string force_preset                  # LOW, MEDIUM, HIGH
+---
+bool success
+bool object_detected
+string verification                  # e.g. "jaw_opening=0.064 effort=58.2" or "vacuum=-61.0kPa"
+string message

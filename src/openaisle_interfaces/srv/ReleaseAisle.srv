@@ -1,0 +1,5 @@
+string aisle_id
+string robot_id
+string token
+---
+bool released

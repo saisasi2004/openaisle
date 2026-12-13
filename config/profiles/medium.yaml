@@ -1,0 +1,8 @@
+# Medium store: two GooseBots, four racks, three internal aisles.
+store:
+  racks:
+    count: 4
+    cubbies_per_tier: 4
+    cubby_width_m: 0.60
+fleet:
+  robot_count: 2

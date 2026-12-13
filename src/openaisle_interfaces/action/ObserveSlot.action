@@ -1,0 +1,13 @@
+string location_id
+int32 marker_id
+string mode                          # LOCALIZE_ITEMS, VERIFY_STOCK, VERIFY_FREE_SPACE
+---
+string outcome
+string failure_reason
+bool marker_found
+string classification                # EMPTY, OCCUPIED, UNCERTAIN, SENSOR_FAILURE
+float32 confidence
+int32 free_positions
+openaisle_interfaces/ObjectDetection[] objects
+---
+string phase

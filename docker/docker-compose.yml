@@ -1,0 +1,15 @@
+# Development services. The web service binds to 0.0.0.0 inside the container
+# only; the published port is limited to localhost on the host.
+services:
+  openaisle:
+    build: {context: .., dockerfile: docker/Dockerfile}
+    image: openaisle:dev
+    network_mode: host
+    environment:
+      - OPENAISLE_ADMIN_TOKEN
+    volumes:
+      - ../generated:/openaisle/generated
+      - ../config:/openaisle/config
+    command: >
+      bash -c "source /opt/ros/jazzy/setup.bash && source install/local_setup.bash &&
+      ros2 launch openaisle_bringup simulation.launch.py config:=/openaisle/config/openaisle.yaml profile:=small headless:=true web:=true"

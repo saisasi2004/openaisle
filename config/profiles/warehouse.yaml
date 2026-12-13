@@ -1,0 +1,19 @@
+# Visual warehouse profile: 11 long double-sided racks with four shelf levels.
+# Upper levels sit beyond the analytic reach of the mounted UR5 and are flagged
+# as manual-only slots. Markers are placed per bay column because 1232 cubby
+# markers would overflow the 1000-marker ArUco dictionary.
+store:
+  racks:
+    count: 11
+    cubbies_per_tier: 14
+    shelf_heights_m: [0.32, 0.99, 1.66, 2.33]
+    cubby_width_m: 1.25
+    cubby_depth_m: 0.70
+  aisles:
+    width_m: 3.20
+    cross_aisle_width_m: 4.00
+perception:
+  aruco:
+    marker_scope: bay
+simulation:
+  spawn_products: false

@@ -1,0 +1,7 @@
+string aisle_id
+string robot_id
+---
+bool granted
+string token
+string reason
+float64 lease_expires

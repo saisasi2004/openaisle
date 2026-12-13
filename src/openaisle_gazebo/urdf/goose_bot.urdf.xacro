@@ -1,0 +1,564 @@
+<?xml version="1.0"?>
+<!--
+  GooseBot: Husky-class base, UR5 arm, fixed angled mechanical + suction wrist,
+  four-compartment tote, 2D lidar, IMU and an eye-in-hand RGB-D camera.
+
+  Geometry comes from the hardware profile (config/robots/*.yaml). The base and
+  arm are simplified shapes built from published Husky A200 and UR5 dimensions
+  because the Clearpath and UR description packages are not installed; the UR5
+  joint chain follows the ur_description conventions so standard UR5 IK and
+  MoveIt settings apply. Every link and joint name carries `prefix`
+  (e.g. "goose_bot_1/") so several robots share one TF tree under a common map.
+
+  Arguments:
+    hardware_file  path to the hardware profile YAML
+    prefix         frame prefix, e.g. goose_bot_1/
+    namespace      ROS namespace without slashes, e.g. goose_bot_1
+    sim            true to add Gazebo plugins and sensors
+    controllers    path to the ros2_control controller YAML (sim only)
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="goose_bot">
+  <xacro:arg name="hardware_file" default=""/>
+  <xacro:arg name="prefix" default=""/>
+  <xacro:arg name="namespace" default=""/>
+  <xacro:arg name="sim" default="true"/>
+  <xacro:arg name="controllers" default=""/>
+  <xacro:arg name="camera_hz" default="10"/>
+  <xacro:arg name="lidar_hz" default="10"/>
+  <xacro:arg name="imu_hz" default="100"/>
+  <xacro:arg name="mesh_dir" default=""/>
+  <xacro:property name="meshes" value="file://$(arg mesh_dir)"/>
+
+  <xacro:property name="hw" value="${xacro.load_yaml('$(arg hardware_file)')}"/>
+  <xacro:property name="p" value="$(arg prefix)"/>
+  <xacro:property name="ns" value="$(arg namespace)"/>
+  <xacro:property name="base" value="${hw['base']}"/>
+  <xacro:property name="arm" value="${hw['arm']}"/>
+  <xacro:property name="dh" value="${arm['dh']}"/>
+  <xacro:property name="tool" value="${hw['dual_gripper']}"/>
+  <xacro:property name="tote" value="${hw['tote']}"/>
+  <xacro:property name="sensors" value="${hw['sensors']}"/>
+    <xacro:property name="wheel_r" value="${base['wheel_radius_m']}"/>
+  
+  <xacro:macro name="inertial_box" params="mass x y z">
+    <inertial>
+      <mass value="${mass}"/>
+      <inertia ixx="${mass * (y*y + z*z) / 12}" iyy="${mass * (x*x + z*z) / 12}" izz="${mass * (x*x + y*y) / 12}"
+               ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="inertial_cylinder" params="mass radius length">
+    <inertial>
+      <mass value="${mass}"/>
+      <inertia ixx="${mass * (3*radius*radius + length*length) / 12}" iyy="${mass * (3*radius*radius + length*length) / 12}"
+               izz="${mass * radius * radius / 2}" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="box_link" params="name x y z mass color *origin">
+    <link name="${p}${name}">
+      <visual><xacro:insert_block name="origin"/><geometry><box size="${x} ${y} ${z}"/></geometry>
+        <material name="${color}"/></visual>
+      <collision><xacro:insert_block name="origin"/><geometry><box size="${x} ${y} ${z}"/></geometry></collision>
+      <xacro:inertial_box mass="${mass}" x="${x}" y="${y}" z="${z}"/>
+    </link>
+  </xacro:macro>
+
+  <material name="husky_yellow"><color rgba="0.95 0.75 0.10 1"/></material>
+  <material name="dark_grey"><color rgba="0.18 0.20 0.22 1"/></material>
+  <material name="ur_blue"><color rgba="0.35 0.55 0.75 1"/></material>
+  <material name="ur_grey"><color rgba="0.75 0.77 0.78 1"/></material>
+  <material name="tote_blue"><color rgba="0.15 0.35 0.65 1"/></material>
+  <material name="suction_black"><color rgba="0.08 0.08 0.08 1"/></material>
+  <material name="tool_alu"><color rgba="0.74 0.76 0.79 1"/></material>
+  <material name="tool_anodised"><color rgba="0.16 0.18 0.21 1"/></material>
+  <material name="tool_accent"><color rgba="0.96 0.47 0.10 1"/></material>
+  <material name="tool_rubber"><color rgba="0.04 0.04 0.05 1"/></material>
+  <material name="tool_hose"><color rgba="0.12 0.45 0.88 1"/></material>
+  <material name="camera_glass"><color rgba="0.02 0.02 0.03 1"/></material>
+
+  <!-- ============================================================ base -->
+  <!-- Clearpath Husky A200 with the upstream meshes and frame offsets (a200.urdf.xacro):
+       base_link is the centre of the bottom plate, 0.13228 m above the floor. -->
+  <xacro:property name="husky_base_z" value="${wheel_r - 0.03282}"/>
+  <link name="${p}base_footprint"/>
+  <joint name="${p}base_footprint_joint" type="fixed">
+    <parent link="${p}base_footprint"/><child link="${p}base_link"/>
+    <origin xyz="0 0 ${husky_base_z}" rpy="0 0 0"/>
+  </joint>
+  <link name="${p}base_link">
+    <visual><geometry><mesh filename="${meshes}/husky_a200/base_link.dae"/></geometry></visual>
+    <visual><geometry><mesh filename="${meshes}/husky_a200/top_chassis.dae"/></geometry></visual>
+    <visual><origin xyz="0.406 0 0.091"/><geometry><mesh filename="${meshes}/husky_a200/bumper.dae"/></geometry></visual>
+    <visual><origin xyz="-0.406 0 0.091" rpy="0 0 ${pi}"/><geometry><mesh filename="${meshes}/husky_a200/bumper.dae"/></geometry></visual>
+    <visual><origin xyz="0.0812 0 0.224"/><geometry><mesh filename="${meshes}/husky_a200/large_top_plate.dae"/></geometry></visual>
+    <collision><origin xyz="0 0 0.061875"/><geometry><box size="0.9874 0.5709 0.12375"/></geometry></collision>
+    <collision><origin xyz="0 0 0.175625"/><geometry><box size="0.78992 0.5709 0.10375"/></geometry></collision>
+    <collision><origin xyz="0.0812 0 0.2274"/><geometry><box size="0.95 0.65 0.0067"/></geometry></collision>
+    <inertial>
+      <mass value="${base['chassis_mass_kg']}"/>
+      <origin xyz="-0.00065 -0.085 0.062"/>
+      <inertia ixx="0.6022" ixy="-0.02364" ixz="-0.1197" iyy="1.7386" iyz="-0.001544" izz="2.0296"/>
+    </inertial>
+  </link>
+
+  <xacro:macro name="wheel" params="name x y">
+    <link name="${p}${name}_wheel">
+      <visual><geometry><mesh filename="${meshes}/husky_a200/outdoor.dae"/></geometry></visual>
+      <collision><origin rpy="${pi/2} 0 0"/><geometry><cylinder radius="${wheel_r}" length="${base['wheel_width_m']}"/></geometry></collision>
+      <xacro:inertial_cylinder mass="2.637" radius="${wheel_r}" length="${base['wheel_width_m']}"/>
+    </link>
+    <joint name="${p}${name}_wheel_joint" type="continuous">
+      <parent link="${p}base_link"/><child link="${p}${name}_wheel"/>
+      <origin xyz="${x} ${y} 0.03282"/><axis xyz="0 1 0"/>
+    </joint>
+    <!-- Skid steering needs wheels that grip along their rolling direction but can scrub
+         sideways; fdir1 (collision frame) is the rolling direction. -->
+    <gazebo reference="${p}${name}_wheel">
+      <mu1>1.0</mu1><mu2>0.1</mu2><fdir1>1 0 0</fdir1>
+    </gazebo>
+  </xacro:macro>
+  <xacro:wheel name="front_left" x="${base['wheelbase_m'] / 2}" y="${base['track_m'] / 2}"/>
+  <xacro:wheel name="front_right" x="${base['wheelbase_m'] / 2}" y="${-base['track_m'] / 2}"/>
+  <xacro:wheel name="rear_left" x="${-base['wheelbase_m'] / 2}" y="${base['track_m'] / 2}"/>
+  <xacro:wheel name="rear_right" x="${-base['wheelbase_m'] / 2}" y="${-base['track_m'] / 2}"/>
+
+  <!-- Arm riser on the top plate (top plate surface 0.2307 m above base_link). -->
+  <xacro:property name="plate_top" value="${husky_base_z + 0.2307}"/>
+  <xacro:property name="mount" value="${arm['mount_xyz_m']}"/>
+  <xacro:property name="riser_h" value="${mount[2] - plate_top}"/>
+  <xacro:box_link name="arm_riser" x="0.20" y="0.20" z="${riser_h}" mass="6.0" color="dark_grey">
+    <origin xyz="0 0 ${riser_h / 2}"/>
+  </xacro:box_link>
+  <joint name="${p}arm_riser_joint" type="fixed">
+    <parent link="${p}base_footprint"/><child link="${p}arm_riser"/>
+    <origin xyz="${mount[0]} ${mount[1]} ${plate_top}"/>
+  </joint>
+
+  <!-- ============================================================ tote -->
+  <xacro:property name="tote_size" value="${tote['outer_size_m']}"/>
+  <xacro:property name="wall" value="${tote['wall_m']}"/>
+  <link name="${p}tote_link">
+    <xacro:macro name="tote_panel" params="x y z sx sy sz">
+      <visual><origin xyz="${x} ${y} ${z}"/><geometry><box size="${sx} ${sy} ${sz}"/></geometry><material name="tote_blue"/></visual>
+      <collision><origin xyz="${x} ${y} ${z}"/><geometry><box size="${sx} ${sy} ${sz}"/></geometry></collision>
+    </xacro:macro>
+    <xacro:tote_panel x="0" y="0" z="${wall / 2}" sx="${tote_size[0]}" sy="${tote_size[1]}" sz="${wall}"/>
+    <xacro:tote_panel x="${tote_size[0] / 2 - wall / 2}" y="0" z="${tote_size[2] / 2}" sx="${wall}" sy="${tote_size[1]}" sz="${tote_size[2]}"/>
+    <xacro:tote_panel x="${-tote_size[0] / 2 + wall / 2}" y="0" z="${tote_size[2] / 2}" sx="${wall}" sy="${tote_size[1]}" sz="${tote_size[2]}"/>
+    <xacro:tote_panel x="0" y="${tote_size[1] / 2 - wall / 2}" z="${tote_size[2] / 2}" sx="${tote_size[0]}" sy="${wall}" sz="${tote_size[2]}"/>
+    <xacro:tote_panel x="0" y="${-tote_size[1] / 2 + wall / 2}" z="${tote_size[2] / 2}" sx="${tote_size[0]}" sy="${wall}" sz="${tote_size[2]}"/>
+    <!-- 2 x 2 dividers -->
+    <xacro:tote_panel x="0" y="0" z="${tote_size[2] / 2}" sx="${wall}" sy="${tote_size[1]}" sz="${tote_size[2]}"/>
+    <xacro:tote_panel x="0" y="0" z="${tote_size[2] / 2}" sx="${tote_size[0]}" sy="${wall}" sz="${tote_size[2]}"/>
+    <xacro:inertial_box mass="2.5" x="${tote_size[0]}" y="${tote_size[1]}" z="${tote_size[2]}"/>
+  </link>
+  <joint name="${p}tote_joint" type="fixed">
+    <parent link="${p}base_footprint"/><child link="${p}tote_link"/>
+    <origin xyz="${tote['mount_xyz_m'][0]} ${tote['mount_xyz_m'][1]} ${tote['mount_xyz_m'][2]}"/>
+  </joint>
+  <xacro:macro name="tote_slots" params="names">
+    <xacro:if value="${names}">
+      <xacro:property name="slot_name" value="${names[0]}"/>
+      <xacro:property name="slot" value="${tote['slots'][slot_name]}"/>
+      <link name="${p}${slot_name.lower()}"/>
+      <joint name="${p}${slot_name.lower()}_joint" type="fixed">
+        <parent link="${p}base_footprint"/><child link="${p}${slot_name.lower()}"/>
+        <origin xyz="${slot['xyz_m'][0]} ${slot['xyz_m'][1]} ${slot['xyz_m'][2]}"/>
+      </joint>
+      <xacro:tote_slots names="${names[1:]}"/>
+    </xacro:if>
+  </xacro:macro>
+  <xacro:tote_slots names="${python.sorted(tote['slots'].keys())}"/>
+
+  <!-- ========================================================== sensors -->
+  <xacro:property name="lidar" value="${sensors['lidar']}"/>
+  <xacro:box_link name="lidar_link" x="0.10" y="0.10" z="0.08" mass="0.8" color="dark_grey"><origin xyz="0 0 0"/></xacro:box_link>
+  <joint name="${p}lidar_joint" type="fixed">
+    <parent link="${p}base_footprint"/><child link="${p}lidar_link"/>
+    <origin xyz="${lidar['xyz_m'][0]} ${lidar['xyz_m'][1]} ${lidar['xyz_m'][2]}"/>
+  </joint>
+  <link name="${p}imu_link"/>
+  <joint name="${p}imu_joint" type="fixed">
+    <parent link="${p}base_footprint"/><child link="${p}imu_link"/>
+    <origin xyz="${sensors['imu']['xyz_m'][0]} ${sensors['imu']['xyz_m'][1]} ${sensors['imu']['xyz_m'][2]}"/>
+  </joint>
+
+  <!-- ============================================================= UR5 -->
+  <xacro:property name="ur" value="${p}${arm['link_prefix']}"/>
+  <xacro:property name="masses" value="${arm['link_masses_kg']}"/>
+  <xacro:property name="limits" value="${arm['joint_limits']}"/>
+  <link name="${ur}base_link"/>
+  <joint name="${ur}base_mount_joint" type="fixed">
+    <parent link="${p}arm_riser"/><child link="${ur}base_link"/>
+    <origin xyz="0 0 ${riser_h}" rpy="${arm['mount_rpy'][0]} ${arm['mount_rpy'][1]} ${arm['mount_rpy'][2]}"/>
+  </joint>
+  <link name="${ur}base_link_inertia">
+    <visual><origin rpy="0 0 ${pi}"/><geometry><mesh filename="${meshes}/ur5/visual/base.dae"/></geometry></visual>
+    <collision><origin rpy="0 0 ${pi}"/><geometry><mesh filename="${meshes}/ur5/collision/base.stl"/></geometry></collision>
+    <xacro:inertial_cylinder mass="4.0" radius="0.075" length="0.086"/>
+  </link>
+  <joint name="${ur}base_link_inertia_joint" type="fixed">
+    <parent link="${ur}base_link"/><child link="${ur}base_link_inertia"/><origin rpy="0 0 ${pi}"/>
+  </joint>
+
+  <!-- UR5 links with the upstream meshes and mesh origins (ur_description ur_macro.xacro). -->
+  <xacro:macro name="ur_link" params="name mesh mass xyz rpy">
+    <link name="${ur}${name}">
+      <visual><origin xyz="${xyz}" rpy="${rpy}"/><geometry><mesh filename="${meshes}/ur5/visual/${mesh}.dae"/></geometry></visual>
+      <collision><origin xyz="${xyz}" rpy="${rpy}"/><geometry><mesh filename="${meshes}/ur5/collision/${mesh}.stl"/></geometry></collision>
+      <xacro:inertial_cylinder mass="${mass}" radius="0.05" length="0.1"/>
+    </link>
+  </xacro:macro>
+  <xacro:macro name="ur_joint" params="name parent child xyz rpy index">
+    <joint name="${ur}${name}" type="revolute">
+      <parent link="${ur}${parent}"/><child link="${ur}${child}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/><axis xyz="0 0 1"/>
+      <limit lower="${-limits['position_rad']}" upper="${limits['position_rad']}"
+             velocity="${limits['velocity_rps'][index]}" effort="${limits['effort_nm'][index]}"/>
+      <dynamics damping="2.0" friction="0.0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:ur_link name="shoulder_link" mesh="shoulder" mass="${masses[0]}" xyz="0 0 0" rpy="0 0 ${pi}"/>
+  <xacro:ur_link name="upper_arm_link" mesh="upperarm" mass="${masses[1]}" xyz="0 0 0.13585" rpy="${pi/2} 0 ${-pi/2}"/>
+  <xacro:ur_link name="forearm_link" mesh="forearm" mass="${masses[2]}" xyz="0 0 0.0165" rpy="${pi/2} 0 ${-pi/2}"/>
+  <xacro:ur_link name="wrist_1_link" mesh="wrist1" mass="${masses[3]}" xyz="0 0 -0.093" rpy="${pi/2} 0 0"/>
+  <xacro:ur_link name="wrist_2_link" mesh="wrist2" mass="${masses[4]}" xyz="0 0 -0.095" rpy="0 0 0"/>
+  <xacro:ur_link name="wrist_3_link" mesh="wrist3" mass="${masses[5]}" xyz="0 0 -0.0818" rpy="${pi/2} 0 0"/>
+
+  <xacro:ur_joint name="shoulder_pan_joint" parent="base_link_inertia" child="shoulder_link" xyz="0 0 ${dh['d1']}" rpy="0 0 0" index="0"/>
+  <xacro:ur_joint name="shoulder_lift_joint" parent="shoulder_link" child="upper_arm_link" xyz="0 0 0" rpy="${pi/2} 0 0" index="1"/>
+  <xacro:ur_joint name="elbow_joint" parent="upper_arm_link" child="forearm_link" xyz="${dh['a2']} 0 0" rpy="0 0 0" index="2"/>
+  <xacro:ur_joint name="wrist_1_joint" parent="forearm_link" child="wrist_1_link" xyz="${dh['a3']} 0 ${dh['d4']}" rpy="0 0 0" index="3"/>
+  <xacro:ur_joint name="wrist_2_joint" parent="wrist_1_link" child="wrist_2_link" xyz="0 ${-dh['d5']} 0" rpy="${pi/2} 0 0" index="4"/>
+  <xacro:ur_joint name="wrist_3_joint" parent="wrist_2_link" child="wrist_3_link" xyz="0 ${dh['d6']} 0" rpy="${pi/2} ${pi} ${pi}" index="5"/>
+
+  <link name="${ur}flange"/>
+  <joint name="${ur}wrist_3_flange_joint" type="fixed">
+    <parent link="${ur}wrist_3_link"/><child link="${ur}flange"/><origin rpy="0 ${-pi/2} ${-pi/2}"/>
+  </joint>
+  <link name="${ur}tool0"/>
+  <joint name="${ur}flange_tool0_joint" type="fixed">
+    <parent link="${ur}flange"/><child link="${ur}tool0"/><origin rpy="${pi/2} 0 ${pi/2}"/>
+  </joint>
+
+  <!-- ============================================ fixed angled dual-tool wrist -->
+  <!-- Bracket on tool0; the mechanical tool is tilted +angle and the suction
+       tool -angle about tool0's x axis. Both stay in collision at all times. -->
+  <xacro:property name="angle" value="${tool['bracket_angle_rad']}"/>
+  <xacro:property name="mech" value="${tool['mechanical']}"/>
+  <xacro:property name="suck" value="${tool['suction']}"/>
+  <!-- Visuals are detailed; collisions stay simple boxes and cylinders (unchanged by the styling). -->
+  <xacro:property name="spacer" value="${tool.get('mount_offset_m', 0.0)}"/>
+  <link name="${p}dual_tool_bracket">
+    <!-- tool-changer spacer on the ISO flange, then the bracket; the camera arm reaches out to +x -->
+    <visual><origin xyz="0 0 ${-spacer / 2}"/><geometry><cylinder radius="0.0315" length="${spacer + 0.001}"/></geometry>
+      <material name="tool_anodised"/></visual>
+    <visual><origin xyz="0 0 ${-spacer + 0.004}"/><geometry><cylinder radius="0.033" length="0.006"/></geometry>
+      <material name="tool_accent"/></visual>
+    <visual><origin xyz="0.040 0 0.012"/><geometry><box size="0.022 0.030 0.016"/></geometry><material name="tool_alu"/></visual>
+    <collision><origin xyz="0 0 ${-spacer / 2}"/><geometry><cylinder radius="0.0315" length="${spacer}"/></geometry></collision>
+    <visual><origin xyz="0 0 0.0225"/><geometry><box size="0.066 0.110 0.025"/></geometry><material name="tool_alu"/></visual>
+    <visual><origin xyz="0.0335 0 0.0225"/><geometry><box size="0.002 0.080 0.008"/></geometry>
+      <material name="tool_accent"/></visual>
+    <visual><origin xyz="-0.0335 0 0.0225"/><geometry><box size="0.002 0.080 0.008"/></geometry>
+      <material name="tool_accent"/></visual>
+    <collision><origin xyz="0 0 0.0175"/><geometry><box size="0.07 0.16 0.035"/></geometry></collision>
+    <xacro:inertial_box mass="${tool['bracket_mass_kg']}" x="0.07" y="0.16" z="0.035"/>
+  </link>
+  <joint name="${p}dual_tool_bracket_joint" type="fixed">
+    <parent link="${ur}tool0"/><child link="${p}dual_tool_bracket"/><origin xyz="0 0 ${spacer}"/>
+  </joint>
+
+  <xacro:property name="jaw_base" value="${mech['tcp_offset_m'] - mech['finger_length_m']}"/>
+  <link name="${p}mechanical_tool">
+    <!-- mounting plate, tool flange and neck -->
+    <visual><origin xyz="0 0 0.003"/><geometry><box size="0.050 0.066 0.006"/></geometry><material name="tool_alu"/></visual>
+    <visual><origin xyz="0 0 0.016"/><geometry><cylinder radius="0.024" length="0.020"/></geometry>
+      <material name="tool_alu"/></visual>
+    <visual><origin xyz="0 0 0.038"/><geometry><cylinder radius="0.024" length="0.024"/></geometry>
+      <material name="tool_anodised"/></visual>
+    <!-- gripper housing with a rounded top, accent band and side covers -->
+    <visual><origin xyz="0 0 0.056" rpy="${pi/2} 0 0"/><geometry><cylinder radius="0.024" length="0.11"/></geometry>
+      <material name="tool_anodised"/></visual>
+    <visual><origin xyz="0 0 ${(0.056 + jaw_base - 0.015) / 2}"/>
+      <geometry><box size="0.048 0.11 ${jaw_base - 0.015 - 0.056}"/></geometry><material name="tool_anodised"/></visual>
+    <visual><origin xyz="0 0 0.078"/><geometry><box size="0.0495 0.1115 0.008"/></geometry><material name="tool_accent"/></visual>
+    <visual><origin xyz="0 0.0555 0.095"/><geometry><box size="0.040 0.002 0.040"/></geometry><material name="tool_alu"/></visual>
+    <visual><origin xyz="0 -0.0555 0.095"/><geometry><box size="0.040 0.002 0.040"/></geometry><material name="tool_alu"/></visual>
+    <!-- linear jaw guide the fingers ride on -->
+    <visual><origin xyz="0 0 ${jaw_base - 0.0075}"/>
+      <geometry><box size="0.045 ${mech['max_opening_m'] + 0.05} 0.015"/></geometry><material name="tool_alu"/></visual>
+    <collision><origin xyz="0 0 ${(mech['tcp_offset_m'] - mech['finger_length_m']) / 2}"/>
+      <geometry><box size="0.05 ${mech['max_opening_m'] + 0.05} ${mech['tcp_offset_m'] - mech['finger_length_m']}"/></geometry></collision>
+    <xacro:inertial_box mass="${mech['mass_kg'] * 0.8}" x="0.05" y="0.13" z="0.14"/>
+  </link>
+  <joint name="${p}mechanical_tool_joint" type="fixed">
+    <parent link="${p}dual_tool_bracket"/><child link="${p}mechanical_tool"/>
+    <origin xyz="0 0.04 0.035" rpy="${-angle} 0 0"/>
+  </joint>
+  <xacro:macro name="finger" params="side sign">
+    <link name="${p}finger_${side}">
+      <visual><origin xyz="0 0 0.006"/><geometry><box size="0.034 ${mech['finger_thickness_m'] + 0.008} 0.012"/></geometry>
+        <material name="tool_anodised"/></visual>
+      <visual><origin xyz="0 0 ${mech['finger_length_m'] / 2 + 0.004}"/>
+        <geometry><box size="0.025 ${mech['finger_thickness_m']} ${mech['finger_length_m'] - 0.008}"/></geometry>
+        <material name="tool_alu"/></visual>
+      <!-- rubber pad on the gripping face -->
+      <visual><origin xyz="0 ${-sign * (mech['finger_thickness_m'] / 2 + 0.0015)} ${mech['finger_length_m'] * 0.6}"/>
+        <geometry><box size="0.022 0.003 ${mech['finger_length_m'] * 0.7}"/></geometry><material name="tool_rubber"/></visual>
+      <collision><origin xyz="0 0 ${mech['finger_length_m'] / 2}"/>
+        <geometry><box size="0.025 ${mech['finger_thickness_m']} ${mech['finger_length_m']}"/></geometry></collision>
+      <xacro:inertial_box mass="${mech['mass_kg'] * 0.1}" x="0.025" y="${mech['finger_thickness_m']}" z="${mech['finger_length_m']}"/>
+    </link>
+    <joint name="${p}finger_${side}_joint" type="prismatic">
+      <parent link="${p}mechanical_tool"/><child link="${p}finger_${side}"/>
+      <origin xyz="0 ${sign * (mech['max_opening_m'] / 2 + mech['finger_thickness_m'] / 2)} ${mech['tcp_offset_m'] - mech['finger_length_m']}"/>
+      <axis xyz="0 ${-sign} 0"/>
+      <limit lower="0" upper="${mech['max_opening_m'] / 2}" velocity="0.1" effort="${mech['force_presets_n']['HIGH']}"/>
+    </joint>
+    <gazebo reference="${p}finger_${side}"><mu1>1.2</mu1><mu2>1.2</mu2></gazebo>
+  </xacro:macro>
+  <xacro:finger side="left" sign="1"/>
+  <xacro:finger side="right" sign="-1"/>
+  <link name="${p}mechanical_tcp"/>
+  <joint name="${p}mechanical_tcp_joint" type="fixed">
+    <parent link="${p}mechanical_tool"/><child link="${p}mechanical_tcp"/>
+    <origin xyz="0 0 ${mech['tcp_offset_m'] - mech['finger_length_m'] / 2}"/>
+  </joint>
+
+  <xacro:property name="cup_len" value="0.025"/>
+  <xacro:property name="cup_base" value="${suck['tcp_offset_m'] - cup_len}"/>
+  <link name="${p}suction_tool">
+    <!-- mounting plate and flange -->
+    <visual><origin xyz="0 0 0.003"/><geometry><box size="0.066 0.066 0.006"/></geometry><material name="tool_alu"/></visual>
+    <visual><origin xyz="0 0 0.016"/><geometry><cylinder radius="0.032" length="0.020"/></geometry>
+      <material name="tool_alu"/></visual>
+    <!-- vacuum ejector with an accent band and the hose fitting -->
+    <visual><origin xyz="0 0 0.049"/><geometry><box size="0.050 0.050 0.046"/></geometry><material name="tool_anodised"/></visual>
+    <visual><origin xyz="0 0 0.040"/><geometry><box size="0.0505 0.0505 0.008"/></geometry><material name="tool_accent"/></visual>
+    <visual><origin xyz="0.034 0 0.056" rpy="0 ${pi/2} 0"/><geometry><cylinder radius="0.0065" length="0.020"/></geometry>
+      <material name="tool_hose"/></visual>
+    <visual><origin xyz="0.046 0 0.056"/><geometry><sphere radius="0.0075"/></geometry><material name="tool_hose"/></visual>
+    <!-- extension tube and the two-cup manifold -->
+    <visual><origin xyz="0 0 ${(0.072 + cup_base - 0.014) / 2}"/>
+      <geometry><cylinder radius="0.012" length="${cup_base - 0.014 - 0.072}"/></geometry><material name="tool_alu"/></visual>
+    <visual><origin xyz="0 0 ${cup_base - 0.007}"/>
+      <geometry><box size="${suck['cup_spacing_m'] + suck['cup_diameter_m']} 0.028 0.014"/></geometry>
+      <material name="tool_anodised"/></visual>
+    <collision><origin xyz="0 0 ${(suck['tcp_offset_m'] - cup_len) / 2}"/>
+      <geometry><cylinder radius="0.025" length="${suck['tcp_offset_m'] - cup_len}"/></geometry></collision>
+    <xacro:inertial_cylinder mass="${suck['mass_kg'] * 0.8}" radius="0.025" length="0.14"/>
+  </link>
+  <joint name="${p}suction_tool_joint" type="fixed">
+    <parent link="${p}dual_tool_bracket"/><child link="${p}suction_tool"/>
+    <origin xyz="0 -0.04 0.035" rpy="${angle} 0 0"/>
+  </joint>
+  <!-- Two cups stacked along the tool's x axis; one link so a single contact sensor covers both. -->
+  <link name="${p}suction_cups">
+    <xacro:macro name="cup" params="x">
+      <!-- bellows cup: neck, two folds and a soft lip -->
+      <visual><origin xyz="${x} 0 0.004"/><geometry><cylinder radius="0.008" length="0.008"/></geometry>
+        <material name="tool_rubber"/></visual>
+      <visual><origin xyz="${x} 0 0.010"/><geometry><cylinder radius="${suck['cup_diameter_m'] / 2 - 0.002}" length="0.005"/></geometry>
+        <material name="tool_rubber"/></visual>
+      <visual><origin xyz="${x} 0 0.0145"/><geometry><cylinder radius="0.010" length="0.004"/></geometry>
+        <material name="tool_rubber"/></visual>
+      <visual><origin xyz="${x} 0 ${cup_len - 0.0045}"/>
+        <geometry><cylinder radius="${suck['cup_diameter_m'] / 2}" length="0.009"/></geometry><material name="tool_rubber"/></visual>
+      <collision><origin xyz="${x} 0 ${cup_len / 2}"/>
+        <geometry><cylinder radius="${suck['cup_diameter_m'] / 2}" length="${cup_len}"/></geometry></collision>
+    </xacro:macro>
+    <xacro:cup x="${suck['cup_spacing_m'] / 2}"/>
+    <xacro:cup x="${-suck['cup_spacing_m'] / 2}"/>
+    <xacro:inertial_box mass="${suck['mass_kg'] * 0.2}" x="0.08" y="0.03" z="${cup_len}"/>
+  </link>
+  <joint name="${p}suction_cups_joint" type="fixed">
+    <parent link="${p}suction_tool"/><child link="${p}suction_cups"/>
+    <origin xyz="0 0 ${suck['tcp_offset_m'] - cup_len}"/>
+  </joint>
+  <link name="${p}suction_tcp"/>
+  <joint name="${p}suction_tcp_joint" type="fixed">
+    <parent link="${p}suction_tool"/><child link="${p}suction_tcp"/>
+    <origin xyz="0 0 ${suck['tcp_offset_m']}"/>
+  </joint>
+
+  <!-- Eye-in-hand RGB-D camera between the tools, looking along tool0 +z. -->
+  <xacro:property name="cam" value="${sensors['wrist_camera']}"/>
+  <link name="${p}camera_link">
+    <visual><geometry><box size="0.025 0.090 0.025"/></geometry><material name="tool_alu"/></visual>
+    <visual><origin xyz="0.0126 0 0"/><geometry><box size="0.002 0.084 0.019"/></geometry><material name="camera_glass"/></visual>
+    <visual><origin xyz="0.0135 0.025 0" rpy="0 ${pi/2} 0"/><geometry><cylinder radius="0.0055" length="0.002"/></geometry>
+      <material name="tool_anodised"/></visual>
+    <visual><origin xyz="0.0135 -0.025 0" rpy="0 ${pi/2} 0"/><geometry><cylinder radius="0.0055" length="0.002"/></geometry>
+      <material name="tool_anodised"/></visual>
+    <collision><geometry><box size="0.025 0.09 0.025"/></geometry></collision>
+    <xacro:inertial_box mass="0.1" x="0.025" y="0.09" z="0.025"/>
+  </link>
+  <joint name="${p}camera_joint" type="fixed">
+    <parent link="${ur}tool0"/><child link="${p}camera_link"/>
+    <origin xyz="${cam['xyz_m'][0]} ${cam['xyz_m'][1]} ${cam['xyz_m'][2]}" rpy="${cam['rpy'][0]} ${cam['rpy'][1] - pi/2} ${cam['rpy'][2]}"/>
+  </joint>
+  <link name="${p}camera_optical_frame"/>
+  <joint name="${p}camera_optical_joint" type="fixed">
+    <parent link="${p}camera_link"/><child link="${p}camera_optical_frame"/><origin rpy="${-pi/2} 0 ${-pi/2}"/>
+  </joint>
+
+  <!-- Forward-looking operator camera on a short mast above the lidar. -->
+  <xacro:property name="front_cam" value="${sensors['front_camera']}"/>
+  <link name="${p}front_camera_link">
+    <visual><geometry><box size="0.03 0.09 0.03"/></geometry><material name="tool_alu"/></visual>
+    <visual><origin xyz="0.0155 0 0"/><geometry><box size="0.002 0.08 0.02"/></geometry><material name="camera_glass"/></visual>
+    <visual><origin xyz="-0.01 0 ${-(front_cam['xyz_m'][2] - lidar['xyz_m'][2]) / 2}"/>
+      <geometry><cylinder radius="0.008" length="${front_cam['xyz_m'][2] - lidar['xyz_m'][2] - 0.04}"/></geometry>
+      <material name="tool_anodised"/></visual>
+    <xacro:inertial_box mass="0.08" x="0.03" y="0.09" z="0.03"/>
+  </link>
+  <joint name="${p}front_camera_joint" type="fixed">
+    <parent link="${p}base_footprint"/><child link="${p}front_camera_link"/>
+    <origin xyz="${front_cam['xyz_m'][0]} ${front_cam['xyz_m'][1]} ${front_cam['xyz_m'][2]}" rpy="0 ${front_cam['pitch_rad']} 0"/>
+  </joint>
+
+  <!-- ==================================================== Gazebo (sim) -->
+  <xacro:if value="$(arg sim)">
+    <!-- Keep the suction cups as their own link so the contact sensor and the
+         gated attachment can name it. TF frames come from robot_state_publisher. -->
+    <xacro:macro name="keep_joint" params="joints">
+      <xacro:if value="${joints}">
+        <gazebo reference="${p}${joints[0]}"><preserveFixedJoint>true</preserveFixedJoint></gazebo>
+        <xacro:keep_joint joints="${joints[1:]}"/>
+      </xacro:if>
+    </xacro:macro>
+    <xacro:keep_joint joints="${['suction_cups_joint']}"/>
+
+    <ros2_control name="${ns}_system" type="system">
+      <hardware><plugin>gz_ros2_control/GazeboSimSystem</plugin></hardware>
+      <xacro:macro name="arm_joint" params="name initial">
+        <joint name="${ur}${name}">
+          <command_interface name="position"/>
+          <state_interface name="position"><param name="initial_value">${initial}</param></state_interface>
+          <state_interface name="velocity"/>
+        </joint>
+      </xacro:macro>
+      <xacro:property name="stow" value="${arm['stow_joint_positions']}"/>
+      <xacro:arm_joint name="shoulder_pan_joint" initial="${stow[0]}"/>
+      <xacro:arm_joint name="shoulder_lift_joint" initial="${stow[1]}"/>
+      <xacro:arm_joint name="elbow_joint" initial="${stow[2]}"/>
+      <xacro:arm_joint name="wrist_1_joint" initial="${stow[3]}"/>
+      <xacro:arm_joint name="wrist_2_joint" initial="${stow[4]}"/>
+      <xacro:arm_joint name="wrist_3_joint" initial="${stow[5]}"/>
+      <joint name="${p}finger_left_joint">
+        <command_interface name="position"/><state_interface name="position"/><state_interface name="velocity"/>
+      </joint>
+      <joint name="${p}finger_right_joint">
+        <command_interface name="position"/><state_interface name="position"/><state_interface name="velocity"/>
+      </joint>
+    </ros2_control>
+
+    <gazebo>
+      <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+        <parameters>$(arg controllers)</parameters>
+        <ros><namespace>/${ns}</namespace></ros>
+      </plugin>
+      <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+        <left_joint>${p}front_left_wheel_joint</left_joint>
+        <left_joint>${p}rear_left_wheel_joint</left_joint>
+        <right_joint>${p}front_right_wheel_joint</right_joint>
+        <right_joint>${p}rear_right_wheel_joint</right_joint>
+        <wheel_separation>${base['track_m']}</wheel_separation>
+        <wheel_radius>${wheel_r}</wheel_radius>
+        <max_linear_velocity>${base['max_linear_mps']}</max_linear_velocity>
+        <max_angular_velocity>${base['max_angular_rps']}</max_angular_velocity>
+        <max_linear_acceleration>${base['max_linear_accel_mps2']}</max_linear_acceleration>
+        <min_linear_acceleration>${-base['max_linear_accel_mps2']}</min_linear_acceleration>
+        <max_angular_acceleration>${base['max_angular_accel_rps2']}</max_angular_acceleration>
+        <min_angular_acceleration>${-base['max_angular_accel_rps2']}</min_angular_acceleration>
+        <topic>/${ns}/cmd_vel</topic>
+        <odom_topic>/${ns}/odom</odom_topic>
+        <tf_topic>/${ns}/tf_odom</tf_topic>
+        <frame_id>${p}odom</frame_id>
+        <child_frame_id>${p}base_footprint</child_frame_id>
+        <odom_publish_frequency>30</odom_publish_frequency>
+      </plugin>
+      <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+        <topic>/${ns}/wheel_joint_states</topic>
+        <joint_name>${p}front_left_wheel_joint</joint_name>
+        <joint_name>${p}front_right_wheel_joint</joint_name>
+        <joint_name>${p}rear_left_wheel_joint</joint_name>
+        <joint_name>${p}rear_right_wheel_joint</joint_name>
+      </plugin>
+    </gazebo>
+
+    <gazebo reference="${p}lidar_link">
+      <sensor name="${ns}_lidar" type="gpu_lidar">
+        <topic>/${ns}/scan</topic>
+        <gz_frame_id>${p}lidar_link</gz_frame_id>
+        <update_rate>$(arg lidar_hz)</update_rate>
+        <lidar>
+          <scan><horizontal><samples>${lidar['samples']}</samples><resolution>1</resolution>
+            <min_angle>${-lidar['fov_rad'] / 2}</min_angle><max_angle>${lidar['fov_rad'] / 2}</max_angle></horizontal></scan>
+          <range><min>${lidar['range_min_m']}</min><max>${lidar['range_max_m']}</max><resolution>0.01</resolution></range>
+          <noise><type>gaussian</type><mean>0</mean><stddev>0.01</stddev></noise>
+        </lidar>
+        <always_on>true</always_on><visualize>false</visualize>
+      </sensor>
+    </gazebo>
+    <gazebo reference="${p}front_camera_link">
+      <sensor name="${ns}_front_camera" type="camera">
+        <topic>/${ns}/front_camera/image</topic>
+        <update_rate>${front_cam['rate_hz']}</update_rate>
+        <camera>
+          <horizontal_fov>${front_cam['hfov_rad']}</horizontal_fov>
+          <image><width>${front_cam['width']}</width><height>${front_cam['height']}</height><format>R8G8B8</format></image>
+          <clip><near>0.05</near><far>40.0</far></clip>
+        </camera>
+        <always_on>true</always_on>
+      </sensor>
+    </gazebo>
+    <gazebo reference="${p}imu_link">
+      <sensor name="${ns}_imu" type="imu">
+        <topic>/${ns}/imu</topic><gz_frame_id>${p}imu_link</gz_frame_id>
+        <update_rate>$(arg imu_hz)</update_rate><always_on>true</always_on>
+      </sensor>
+    </gazebo>
+    <gazebo reference="${p}camera_link">
+      <sensor name="${ns}_wrist_camera" type="rgbd_camera">
+        <topic>/${ns}/wrist_camera</topic>
+        <gz_frame_id>${p}camera_optical_frame</gz_frame_id>
+        <update_rate>$(arg camera_hz)</update_rate>
+        <camera>
+          <horizontal_fov>${cam['hfov_rad']}</horizontal_fov>
+          <image><width>${cam['width']}</width><height>${cam['height']}</height><format>R8G8B8</format></image>
+          <clip><near>${cam['near_m']}</near><far>${cam['far_m']}</far></clip>
+          <depth_camera><clip><near>${cam['near_m']}</near><far>${cam['far_m']}</far></clip></depth_camera>
+          <noise><type>gaussian</type><mean>0</mean><stddev>0.005</stddev></noise>
+        </camera>
+        <always_on>true</always_on>
+      </sensor>
+    </gazebo>
+    <!-- Contact sensing for grasp verification and the gated attachment systems. -->
+    <gazebo reference="${p}suction_cups">
+      <sensor name="${ns}_suction_contact" type="contact">
+        <topic>/${ns}/suction_contact</topic>
+        <contact><collision>${p}suction_cups_collision</collision><collision>${p}suction_cups_collision_1</collision></contact>
+        <update_rate>50</update_rate>
+      </sensor>
+    </gazebo>
+    <gazebo reference="${p}finger_left">
+      <sensor name="${ns}_finger_left_contact" type="contact">
+        <topic>/${ns}/finger_left_contact</topic>
+        <contact><collision>${p}finger_left_collision</collision></contact>
+        <update_rate>50</update_rate>
+      </sensor>
+    </gazebo>
+    <gazebo reference="${p}finger_right">
+      <sensor name="${ns}_finger_right_contact" type="contact">
+        <topic>/${ns}/finger_right_contact</topic>
+        <contact><collision>${p}finger_right_collision</collision></contact>
+        <update_rate>50</update_rate>
+      </sensor>
+    </gazebo>
+  </xacro:if>
+</robot>

@@ -1,0 +1,15 @@
+# Large store: nine GooseBots, twelve racks, eleven internal aisles,
+# 288 cubbies, 36 tote compartments and nine charging docks.
+# Benchmark resource usage before claiming support for this fleet size.
+store:
+  racks:
+    count: 12
+    cubbies_per_tier: 4
+    cubby_width_m: 0.60
+fleet:
+  robot_count: 9
+facilities:
+  restocking:
+    station_count: 3
+simulation:
+  gui: false

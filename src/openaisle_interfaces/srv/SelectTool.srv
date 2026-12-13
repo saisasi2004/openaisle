@@ -1,0 +1,4 @@
+string tool                          # MECHANICAL_GRIP or PNEUMATIC_SUCTION
+---
+bool success
+string message

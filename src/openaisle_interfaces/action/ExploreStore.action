@@ -1,0 +1,11 @@
+float32 max_duration_s
+float32 min_frontier_size_m
+---
+float32 explored_area_m2
+int32 frontiers_remaining
+string[] unreachable_regions
+int32 markers_observed
+string failure_reason
+---
+float32 explored_area_m2
+int32 frontiers_remaining

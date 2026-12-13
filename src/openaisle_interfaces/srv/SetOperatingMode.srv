@@ -1,0 +1,6 @@
+string mode                          # IDLE, EXPLORE_MAPPING, FULFILLMENT_ACTIVE, NIGHT_SHIFT, EMERGENCY_STOP
+string reason
+string actor
+---
+bool accepted
+string message

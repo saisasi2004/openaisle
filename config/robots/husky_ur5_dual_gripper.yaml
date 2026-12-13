@@ -1,0 +1,113 @@
+# GooseBot hardware profile: Husky-class base, UR5 arm, fixed angled
+# mechanical + suction wrist, four-compartment order tote.
+#
+# Dimensions follow published Clearpath Husky A200 and Universal Robots UR5
+# (CB-series) datasheet values. openaisle_gazebo uses the official meshes from
+# clearpath_platform_description and ur_description (see meshes/README.md).
+# Bracket angles, tool offsets and masses are
+# design parameters; the reference image does not establish calibrated values.
+# Every frame is relative to base_footprint (on the floor, under the base
+# centre) unless stated otherwise. Units: metres, radians, kilograms, newtons.
+
+name: husky_ur5_dual_gripper
+description: Husky-class skid-steer base with UR5 and fixed angled dual-tool wrist
+
+base:
+  length_m: 0.990
+  width_m: 0.670
+  height_m: 0.390
+  chassis_mass_kg: 46.0
+  wheel_radius_m: 0.1651
+  wheel_width_m: 0.1143
+  wheelbase_m: 0.512
+  track_m: 0.555
+  max_linear_mps: 1.0
+  max_angular_rps: 2.0
+  # Drive acceleration limits: without them the simulated base jumps to full speed in one physics step,
+  # which throws items out of the tote.
+  max_linear_accel_mps2: 1.0
+  max_angular_accel_rps2: 2.5
+  # Footprint used by Nav2 and layout validation (arm stowed inside it).
+  footprint_margin_m: 0.05
+  side_clearance_m: 0.30
+  riser_height_m: 0.23
+
+arm:
+  model: ur5
+  planning_group: ur5_manipulator
+  link_prefix: ur5_
+  mount_xyz_m: [0.10, 0.0, 0.620]
+  mount_rpy: [0.0, 0.0, 0.0]
+  # UR5 CB-series DH parameters.
+  dh: {d1: 0.089159, a2: -0.42500, a3: -0.39225, d4: 0.10915, d5: 0.09465, d6: 0.0823}
+  link_masses_kg: [3.7, 8.393, 2.275, 1.219, 1.219, 0.1879]
+  joint_limits:
+    position_rad: 6.2832
+    velocity_rps: [3.15, 3.15, 3.15, 3.2, 3.2, 3.2]
+    effort_nm: [150.0, 150.0, 150.0, 28.0, 28.0, 28.0]
+  payload_kg: 5.0
+  reach_m: 0.850
+  # Analytic pre-check margins. MoveIt IK is the authoritative check.
+  reach_margin: 0.95
+  min_reach_m: 0.25
+  # Folded over the riser with the tools turned sideways: 3 cm clear of the UR5 base, riser, tote and deck.
+  stow_joint_positions: [0.0, -2.30, 2.15, -1.42, -1.771, 1.571]
+  # Raised and compact, tools facing the shelf side: every part of the arm stays within 0.33 m of the robot's
+  # centreline (a rack face is 0.6 m away at a standoff), so moving through it never sweeps through a shelf.
+  observe_joint_positions: [1.5708, -2.30, 1.40, 0.30, 1.5708, 0.0]
+
+dual_gripper:
+  type: fixed_angled_mount
+  bracket_mass_kg: 0.35
+  # Each tool axis is tilted from the flange normal about the tool0 x axis.
+  bracket_angle_rad: 0.6109
+  # Tool-changer spacer between the UR5 flange and the bracket; keeps both tools clear of the wrist.
+  mount_offset_m: 0.030
+  mechanical:
+    tcp_offset_m: 0.190
+    mass_kg: 0.90
+    max_opening_m: 0.085
+    finger_length_m: 0.050
+    finger_thickness_m: 0.018
+    # Policy presets. Each maps to a validated force limit for this gripper.
+    force_presets_n: {LOW: 20.0, MEDIUM: 60.0, HIGH: 120.0}
+  suction:
+    tcp_offset_m: 0.170
+    mass_kg: 0.40
+    cup_count: 2
+    cup_diameter_m: 0.030
+    cup_spacing_m: 0.045
+    vacuum_presets_kpa: {LOW: -40.0, MEDIUM: -60.0, HIGH: -75.0}
+    seal_threshold_kpa: -35.0
+  tool_clearance_height_m: 0.16
+
+tote:
+  supported_slot_counts: [4]
+  mount_xyz_m: [-0.255, 0.0, 0.365]
+  outer_size_m: [0.400, 0.520, 0.200]
+  wall_m: 0.010
+  # Compartment centres at the tote floor, relative to base_footprint.
+  slots:
+    CRATE_SLOT_A: {xyz_m: [-0.355, 0.130, 0.375], size_m: [0.190, 0.250, 0.190]}
+    CRATE_SLOT_B: {xyz_m: [-0.355, -0.130, 0.375], size_m: [0.190, 0.250, 0.190]}
+    CRATE_SLOT_C: {xyz_m: [-0.155, 0.130, 0.375], size_m: [0.190, 0.250, 0.190]}
+    CRATE_SLOT_D: {xyz_m: [-0.155, -0.130, 0.375], size_m: [0.190, 0.250, 0.190]}
+  max_units_per_slot: 6
+  release_height_above_rim_m: 0.06
+
+sensors:
+  lidar: {xyz_m: [0.42, 0.0, 0.42], fov_rad: 4.712, samples: 720, range_min_m: 0.12, range_max_m: 20.0}
+  imu: {xyz_m: [0.0, 0.0, 0.25]}
+  # Eye-in-hand RGB-D camera on the dual-tool bracket, relative to ur5_tool0: on the bracket's open side,
+  # out of the plane the two tools tilt in, so neither tool nor the wrist blocks its view.
+  wrist_camera: {xyz_m: [0.060, 0.0, 0.045], rpy: [0.0, 0.0, 0.0], width: 424, height: 240, hfov_rad: 1.5, near_m: 0.10, far_m: 3.0}
+  # Forward-looking colour camera above the lidar, for the operator's live view (not used for autonomy).
+  front_camera: {xyz_m: [0.40, 0.0, 0.52], pitch_rad: 0.20, width: 480, height: 270, hfov_rad: 1.6, rate_hz: 5.0}
+
+battery:
+  # Simulated estimate parameters. Physical deployment must use BMS data.
+  capacity_wh: 960.0
+  idle_w: 60.0
+  drive_w_per_mps: 180.0
+  arm_active_w: 150.0
+  charge_w: 480.0

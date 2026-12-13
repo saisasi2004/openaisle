@@ -1,0 +1,13 @@
+# Fleet-level replenishment request (equivalent to POST /api/replenishment/tasks).
+string source                        # replenishment bin; empty lets the scheduler choose
+string destination                   # shelf slot
+string sku_id
+int32 quantity                       # 0 lets the scheduler compute it
+string priority                      # MANUAL or PRIORITY
+---
+int32 completed_quantity
+string final_state
+string failure_reason
+---
+string phase                         # task state, e.g. PICKING or IN_TRANSIT
+int32 verified_count

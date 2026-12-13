@@ -1,0 +1,8 @@
+# Small development store: one GooseBot, two short racks, one internal aisle.
+store:
+  racks:
+    count: 2
+    cubbies_per_tier: 4
+    cubby_width_m: 0.60
+fleet:
+  robot_count: 1

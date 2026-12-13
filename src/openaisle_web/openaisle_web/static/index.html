@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenAisle Store</title>
+  <link rel="stylesheet" href="/static/css/styles.css?v=0.2.0">
+</head>
+<body>
+  <header class="store-top">
+    <div class="inner">
+      <div class="brand" style="padding:0">
+        <div class="brand-mark" aria-hidden="true">OA</div>
+        <div><b id="store-name">OpenAisle Store</b><small class="muted">Robot-picked groceries, ready at the counter</small></div>
+      </div>
+      <div class="row" style="margin-left:auto">
+        <input id="search" type="search" placeholder="Search products" aria-label="Search products">
+        <select id="category" aria-label="Category"><option value="">All categories</option></select>
+      </div>
+    </div>
+  </header>
+
+  <main class="store-main">
+    <section class="stack">
+      <div id="status-banner" hidden></div>
+      <div id="store-notice" class="notice warn" hidden></div>
+      <div id="catalogue" class="catalogue" aria-live="polite"></div>
+    </section>
+
+    <aside class="stack">
+      <section class="card cart" id="cart-card">
+        <header><h2>Your basket</h2><span class="muted" id="cart-count">0 items</span></header>
+        <div id="cart-lines"><div class="empty">Add products to start an order.</div></div>
+        <div class="stack" style="margin-top:12px">
+          <div class="row spread"><span>Total</span><b id="cart-total">0.00</b></div>
+          <label>Name for pickup<input id="customer-name" maxlength="80" autocomplete="name" placeholder="Your name"></label>
+          <button class="primary" id="place-order" disabled>Place order</button>
+          <small class="muted">An order must fit one robot tote compartment: up to 6 items, 4 of any one product.</small>
+          <div id="order-error" class="notice bad" hidden></div>
+        </div>
+      </section>
+
+      <section class="card" id="tracker" hidden>
+        <header><h2>Order <span id="track-id"></span></h2><span class="pill" id="track-status"></span></header>
+        <div class="stack">
+          <div class="steps" id="track-steps"><div></div><div></div><div></div><div></div><div></div></div>
+          <div class="step-labels"><span>Reserved</span><span>Batched</span><span>Picking</span><span>At counter</span><span>Collected</span></div>
+          <div id="track-detail"></div>
+          <div id="pickup-box" hidden class="stack">
+            <div class="notice ok">Your order is waiting at <b id="pickup-bay"></b>. Show or enter your pickup code at the counter.</div>
+            <label>Pickup code<input id="pickup-code" inputmode="numeric" maxlength="6" placeholder="6 digits"></label>
+            <button class="primary" id="confirm-pickup">Confirm pickup</button>
+          </div>
+          <div id="code-box" hidden>
+            <small class="muted">Pickup code (keep it private)</small>
+            <div class="code" id="code-value"></div>
+          </div>
+          <div class="row">
+            <button class="ghost small" id="cancel-order" hidden>Cancel order</button>
+            <button class="ghost small" id="new-order">Start a new order</button>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </main>
+  <div class="toast-host" id="toasts"></div>
+  <script src="/static/js/customer.js?v=0.2.0"></script>
+</body>
+</html>

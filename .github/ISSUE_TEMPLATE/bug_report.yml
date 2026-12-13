@@ -1,0 +1,54 @@
+name: Bug report
+description: Something doesn't work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please check [known issues](https://github.com/saisasi2004/openaisle/blob/main/docs/known-issues.md) and [troubleshooting](https://github.com/saisasi2004/openaisle/blob/main/docs/troubleshooting.md) first.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      description: The launch or Python command you ran.
+      render: bash
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Robot navigation
+        - Picking or placing
+        - Perception
+        - Orchestrator or orders
+        - Store generation or configuration
+        - Web dashboard or API
+        - Build or installation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Setup
+      description: Profile, number of robots, stack (lite or full), OS
+      placeholder: "profile:=default robots:=4 stack:=lite, Ubuntu 24.04"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log lines
+      description: Robot logs are tagged `[goose_bot_N.goose_bot]`.
+      render: text
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else

@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use OpenAisle in your research, please cite it as below."
+title: "OpenAisle: an open-source ROS 2 simulation of autonomous dark-store fulfilment"
+type: software
+authors:
+  - given-names: Sai Sasivardhan
+    family-names: Gampa
+license: Apache-2.0
+repository-code: "https://github.com/saisasi2004/openaisle"
+version: 0.2.0
+date-released: 2026-12-13
+keywords:
+  - ROS 2
+  - Gazebo
+  - mobile manipulation
+  - warehouse robotics
+  - order fulfilment
+  - simulation

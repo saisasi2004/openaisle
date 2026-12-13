@@ -1,0 +1,25 @@
+OpenAisle
+Copyright 2026 Sai Sasivardhan Gampa and the OpenAisle contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes third-party material under its own licence:
+
+1. Clearpath Husky A200 meshes
+   Files:   src/openaisle_gazebo/meshes/husky_a200/*.dae
+   Source:  ros-jazzy-clearpath-platform-description 2.9.19 (Clearpath Robotics)
+   Licence: BSD-3-Clause, src/openaisle_gazebo/meshes/husky_a200/LICENSE.clearpath_platform_description.txt
+
+2. Universal Robots UR5 meshes
+   Files:   src/openaisle_gazebo/meshes/ur5/visual/*.dae, src/openaisle_gazebo/meshes/ur5/collision/*.stl
+   Source:  ros-jazzy-ur-description 3.6.1 (Universal Robots)
+   Licence: BSD-3-Clause, src/openaisle_gazebo/meshes/ur5/LICENSE.ur_description.txt
+
+3. Chart.js 4.4.1
+   Files:   src/openaisle_web/openaisle_web/static/vendor/chart.umd.min.js
+   Source:  https://www.chartjs.org/ (Chart.js contributors)
+   Licence: MIT
+
+The meshes are copied unmodified. "Husky", "Clearpath", "UR5" and "Universal
+Robots" are trademarks of their respective owners; OpenAisle is not affiliated
+with or endorsed by them.

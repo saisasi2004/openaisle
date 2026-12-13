@@ -1,9 +1,19 @@
 # OpenAisle
 
+[![tests](https://github.com/saisasi2004/openaisle/actions/workflows/tests.yml/badge.svg)](https://github.com/saisasi2004/openaisle/actions/workflows/tests.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+![ROS 2 Jazzy](https://img.shields.io/badge/ROS%202-Jazzy-22314E)
+![Gazebo Harmonic](https://img.shields.io/badge/Gazebo-Harmonic-F58113)
+
 OpenAisle is an open-source ROS 2 platform for autonomous dark-store fulfilment in simulation. GooseBots
 (a Husky-class base with a UR5 arm and a fixed angled jaw-and-suction wrist) pick customer orders into a
-four-compartment tote, deliver them to handover bays and refill shelves from replenishment bins, while a
-fleet orchestrator reserves single-lane aisles and keeps inventory consistent.
+four-compartment tote and deliver them to handover bays, while a fleet orchestrator reserves single-lane
+aisles and keeps inventory consistent.
+
+**Documentation:** [Getting started](docs/getting-started.md) · [Architecture](docs/architecture.md) ·
+[Configuration](docs/configuration.md) · [Simulation](docs/simulation.md) ·
+[Web dashboard and API](docs/web-dashboard.md) · [ROS interfaces](docs/interfaces.md) ·
+[Known issues](docs/known-issues.md) · [Troubleshooting](docs/troubleshooting.md)
 
 One YAML file (`config/openaisle.yaml`) defines the store, fleet, catalogue, perception and analytics. The
 AisleBuilder generator turns it into a Gazebo world with real ArUco markers and dynamic products, a plan
@@ -15,8 +25,7 @@ stacks and the web dashboards.
 ![GooseBots (Husky A200 + UR5) working in the aisles](docs/images/robots_working.jpg)
 
 This is a simulation and research project. Nothing here is validated on physical hardware or safety
-certified. See [SPECIFICATION.md](SPECIFICATION.md) for what is implemented, what is verified and what is
-still open.
+certified. See [docs/known-issues.md](docs/known-issues.md) for what is verified and what is still open.
 
 ## Quick start (no ROS needed)
 
@@ -179,22 +188,48 @@ what to change. Runs are never overwritten; pass `--output` for a new directory.
 
 ## Repository layout
 
+Every folder has a `README.md` explaining how to use it.
+
 | Path | Contents |
 | --- | --- |
-| `config/` | canonical YAML, profiles, hardware profile `robots/husky_ur5_dual_gripper.yaml` |
-| `src/openaisle_layout` | config loader and validator, layout generator, ArUco textures, SDF world, nav graph, seed |
-| `src/openaisle_orchestrator` | SQLite schema and migrations, inventory, orders, aisle locks, replenishment, task engine, ROS node |
-| `src/openaisle_analytics` | metrics, heatmaps, recommendations, exports, ROS telemetry collector |
-| `src/openaisle_web` | FastAPI app, storefront, admin dashboard, AisleBuilder and Analytics tabs |
-| `src/openaisle_perception` | ArUco pose estimation, RGB-D slot analysis, ObserveSlot server, shelf registrar |
-| `src/openaisle_manipulation` | grasp geometry, PickItem and PlaceItem servers using MoveIt |
-| `src/openaisle_navigation` | robot heartbeats, docking, frontier exploration |
-| `src/openaisle_robot` | lite on-board stack: localisation, path following, kinematics, pick/place/observe servers |
-| `src/openaisle_gazebo` | GooseBot Xacro and meshes, controller and bridge generation, simulation-only battery, item physics and grasp gate |
-| `src/openaisle_bringup` | simulation and per-robot launch files |
-| `src/openaisle_interfaces` | messages, services and actions (RestockSlot, PickItem, ObserveSlot, ...) |
-| `tests/` | unit, integration (web API, engine flows) and opt-in simulation tests |
-| `docker/` | development image and compose file |
+| [`config/`](config/README.md) | canonical YAML, profiles, hardware profile `robots/husky_ur5_dual_gripper.yaml` |
+| [`src/`](src/README.md) | the ROS 2 packages, each with its own guide |
+| [`src/openaisle_layout`](src/openaisle_layout/README.md) | config loader and validator, layout generator, ArUco textures, SDF world, nav graph, seed |
+| [`src/openaisle_orchestrator`](src/openaisle_orchestrator/README.md) | SQLite schema and migrations, inventory, orders, aisle locks, replenishment, task engine, ROS node |
+| [`src/openaisle_robot`](src/openaisle_robot/README.md) | lite on-board stack: localisation, path following, kinematics, pick/place/observe servers |
+| [`src/openaisle_perception`](src/openaisle_perception/README.md) | ArUco pose estimation, RGB-D slot analysis, ObserveSlot server, shelf registrar |
+| [`src/openaisle_manipulation`](src/openaisle_manipulation/README.md) | grasp geometry, PickItem and PlaceItem servers using MoveIt |
+| [`src/openaisle_navigation`](src/openaisle_navigation/README.md) | robot heartbeats, docking, frontier exploration |
+| [`src/openaisle_gazebo`](src/openaisle_gazebo/README.md) | GooseBot Xacro and meshes, controller and bridge generation, simulation-only battery, item physics and grasp gate |
+| [`src/openaisle_bringup`](src/openaisle_bringup/README.md) | simulation and per-robot launch files |
+| [`src/openaisle_analytics`](src/openaisle_analytics/README.md) | metrics, heatmaps, recommendations, exports, ROS telemetry collector |
+| [`src/openaisle_web`](src/openaisle_web/README.md) | FastAPI app, storefront, admin dashboard, Cameras, AisleBuilder and Analytics tabs |
+| [`src/openaisle_interfaces`](src/openaisle_interfaces/README.md) | messages, services and actions (RestockSlot, PickItem, ObserveSlot, ...) |
+| [`tests/`](tests/README.md) | unit, integration (web API, engine flows) and opt-in simulation tests |
+| [`docker/`](docker/README.md) | development image and compose file |
+| [`docs/`](docs/README.md) | guides and screenshots |
 
-`generated/_legacy_starter/` holds runs produced by the earlier static-world starter; they predate the
-current manifest format and are kept only for reference.
+## Contributing
+
+Contributions are welcome: bug reports, docs, store profiles, perception and motion improvements, tests and
+dashboard work. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and see [docs/known-issues.md](docs/known-issues.md)
+for where help is most useful. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Changes are recorded in
+[CHANGELOG.md](CHANGELOG.md).
+
+## Licence
+
+OpenAisle is released under the [Apache License 2.0](LICENSE). The Husky and UR5 meshes (BSD-3-Clause) and
+Chart.js (MIT) keep their own licences; see [NOTICE](NOTICE).
+
+## Citing
+
+If you use OpenAisle in research, please cite it using [CITATION.cff](CITATION.cff) (GitHub shows a "Cite
+this repository" button).
+
+## Acknowledgements
+
+Built on [ROS 2](https://www.ros.org/), [Gazebo](https://gazebosim.org/), [OpenCV](https://opencv.org/) and
+[FastAPI](https://fastapi.tiangolo.com/), with robot models from
+[Clearpath Robotics](https://github.com/clearpathrobotics/clearpath_common) and
+[Universal Robots](https://github.com/UniversalRobots/Universal_Robots_ROS2_Description).

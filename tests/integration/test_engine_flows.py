@@ -127,34 +127,37 @@ def test_disconnected_robot_keeps_aisle_until_clearance(medium_store):
         "SELECT b.sku_id FROM inventory_balances b JOIN storage_locations l USING (location_id) "
         "WHERE l.aisle_id = 'A02' AND b.on_hand > 1 ORDER BY l.location_id LIMIT 1").fetchone()[0]
     order = store.order((sku, 1))
-    robot = None
+    robot = aisle = None
 
+    # The SKU may be stocked in more than one aisle; follow whichever lockable aisle the robot enters.
     def inside_aisle():
-        nonlocal robot
+        nonlocal robot, aisle
         for robot_id, node in store.adapter.positions.items():
-            if store.engine.graph.nodes[node]["aisle"] == "A02":
-                robot = robot_id
+            here = store.engine.graph.nodes[node]["aisle"]
+            if here and store.conn.execute("SELECT 1 FROM aisle_locks WHERE aisle_id = ?", (here,)).fetchone():
+                robot, aisle = robot_id, here
                 return True
         return False
 
     store.run(until=inside_aisle)
+    assert robot is not None, "no robot entered a reserved aisle"
     store.adapter.online.discard(robot)
     store.adapter.hold.add(robot)
     store.run(steps=40)
-    lock = store.conn.execute("SELECT * FROM aisle_locks WHERE aisle_id = 'A02'").fetchone()
+    lock = store.conn.execute("SELECT * FROM aisle_locks WHERE aisle_id = ?", (aisle,)).fetchone()
     assert lock["state"] == "EXPIRED_PENDING_CLEARANCE" and lock["locked_by_robot_id"] == robot
     assert store.conn.execute("SELECT status FROM robots WHERE robot_id = ?", (robot,)).fetchone()[0] == "OFFLINE"
     other = "goose_bot_2" if robot == "goose_bot_1" else "goose_bot_1"
-    assert not store.engine.locks.acquire("A02", other, store.t)["granted"]
+    assert not store.engine.locks.acquire(aisle, other, store.t)["granted"]
     # The robot reconnects inside the aisle: it reclaims the lease, finishes, and
     # leaving the aisle frees the reservation.
     store.adapter.hold.discard(robot)
     store.adapter.online.add(robot)
     store.adapter.heartbeat(store.t)
-    lock = store.conn.execute("SELECT * FROM aisle_locks WHERE aisle_id = 'A02'").fetchone()
+    lock = store.conn.execute("SELECT * FROM aisle_locks WHERE aisle_id = ?", (aisle,)).fetchone()
     assert lock["state"] == "HELD" and lock["locked_by_robot_id"] == robot
-    store.run(until=lambda: store.engine.graph.nodes[store.adapter.positions[robot]]["aisle"] != "A02")
-    held = [dict(row) for row in store.conn.execute("SELECT * FROM aisle_locks WHERE aisle_id = 'A02'")]
+    store.run(until=lambda: store.engine.graph.nodes[store.adapter.positions[robot]]["aisle"] != aisle)
+    held = [dict(row) for row in store.conn.execute("SELECT * FROM aisle_locks WHERE aisle_id = ?", (aisle,))]
     assert all(row["locked_by_robot_id"] != robot for row in held), held
     store.run(until=_done(store, order["order_id"]))
     assert store.engine.inventory.conservation_report()["balanced"]
